@@ -1,0 +1,30 @@
+# 스킬 서랍 (skill-market) 작업 안내
+
+이 저장소는 Claude 스킬·플러그인 카탈로그 사이트입니다. GitHub 저장소가 원본이고, `main` 브랜치에 반영되면 Netlify가 자동으로 다시 빌드해 사이트에 반영합니다. 사용자는 비개발자이므로 한국어로 쉽게 설명하세요.
+
+## 기본 값
+- 저장소: `junjun6318631-beep/skill-market` (브랜치 `main`)
+- 마켓플레이스 이름: `skill-market` (설치 명령: `/plugin install 이름@skill-market`)
+- 설정 파일: `catalog.config.json` (siteName, repo, branch, marketplace, owner)
+
+## 폴더 구조와 규칙
+- `catalog/` 아래 폴더 = 카테고리. 한글 폴더 이름과 공백을 써도 됩니다.
+- 스킬 항목: 폴더 안에 `SKILL.md`가 있으면 항목입니다. 맨 위 `---` 사이의 `name`, `description`은 반드시 한 줄로 씁니다.
+- 플러그인 항목: 폴더 안에 `.claude-plugin/plugin.json`이 있으면 항목입니다. 필드는 `name`, `description`, `version`, `author.name`을 씁니다. `name`은 항상 폴더/마켓플레이스 항목 이름과 같게 유지합니다.
+- 항목 폴더의 `meta.json`(선택)은 카드에 표시됩니다: `{"title":"표시 이름","author":"이름","tags":["태그"],"prompt":"예시 요청"}`
+- 카테고리 설명은 해당 폴더의 `_category.json`: `{"description":"설명"}`
+- 사이트 화면은 `public/index.html` 한 파일입니다. 필요하면 직접 수정합니다.
+
+## 변경하는 순서 (항목 추가, 수정, 삭제 모두 동일)
+1. `catalog/` 또는 `catalog.config.json`을 수정합니다.
+2. 반드시 `node build.mjs`를 실행합니다. 아래 두 파일이 새로 만들어집니다.
+   - `public/catalog.json`
+   - `.claude-plugin/marketplace.json`
+3. 위 두 생성 파일은 직접 편집하지 말고, 빌드 결과를 그대로 커밋합니다. 특히 `.claude-plugin/marketplace.json`이 커밋되어야 `/plugin marketplace add`가 동작합니다.
+4. 무엇이 바뀌었는지 사용자에게 한두 문장으로 요약해 보여주고 확인을 받은 뒤 commit & push 합니다. `main`에 바로 push할 수 있으면 `main`에 push하고, 그럴 수 없는 환경(클라우드 세션 등)이면 새 브랜치에 push한 뒤 Pull Request를 만들어 사용자에게 병합(Merge)을 안내합니다.
+5. `main`에 반영되면 Netlify가 자동으로 배포합니다. 몇 분 뒤 사이트에서 확인하도록 안내합니다.
+
+## 주의
+- 점(`.`)으로 시작하는 폴더(`.claude-plugin`)는 GitHub 웹의 드래그 업로드에서 빠지므로, 웹에서 올릴 일이 있다면 "Create new file"로 직접 만들게 안내합니다. git으로 push하면 문제없습니다.
+- 비밀번호, 토큰, API 키 같은 민감한 내용은 저장소에 넣지 않습니다.
+- 사이트와 저장소는 공개입니다. 비공개로 둬야 하는 내용은 올리지 않습니다.

@@ -1,6 +1,8 @@
 {
   "name": "skill-market",
-  "owner": { "name": "junjun6318631-beep" },
+  "owner": {
+    "name": "junjun6318631-beep"
+  },
   "plugins": [
     {
       "name": "pr-review",

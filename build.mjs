@@ -43,7 +43,7 @@ function scan(dir,name){
 }
 const tree=scan("catalog","전체");tree.id="root";
 mkdirSync("public",{recursive:true});mkdirSync(".claude-plugin",{recursive:true});
-writeFileSync("public/catalog.json",JSON.stringify({site:cfg.siteName,tree}));
+writeFileSync("public/catalog.json",JSON.stringify({site:cfg.siteName,repo:cfg.repo,tree}));
 writeFileSync(".claude-plugin/marketplace.json",JSON.stringify({name:cfg.marketplace,owner:{name:cfg.owner},plugins},null,2));
 const cnt=n=>n.i.length+n.c.reduce((s,c)=>s+cnt(c),0);
 console.log(`항목 ${cnt(tree)}개 (플러그인 ${plugins.length}개) → public/catalog.json, .claude-plugin/marketplace.json`);

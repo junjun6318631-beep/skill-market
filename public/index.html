@@ -21,6 +21,8 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var
 .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-left:8px;font-weight:400}
 .search{flex:1;max-width:420px;margin-left:auto;background:var(--soft);border:1px solid transparent;border-radius:99px;padding:8px 16px;color:var(--text);font:inherit;width:100%}
 .search::placeholder{color:var(--muted)}
+.up{white-space:nowrap;text-decoration:none;font-size:14px;font-weight:700;color:#fff;background:var(--accent);border-radius:99px;padding:8px 14px}
+.up:hover{opacity:.9}
 .wrap{max-width:1120px;margin:0 auto;padding:20px;display:grid;grid-template-columns:240px 1fr;gap:28px}
 nav.side{position:sticky;top:calc(72px + env(safe-area-inset-top,0px));align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:14px}
 nav.side button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:5px 8px;color:var(--muted)}
@@ -66,6 +68,7 @@ h2{font-size:15px;margin:26px 0 10px;color:var(--muted);font-weight:500}
 <header><div class="bar">
   <button class="logo" id="home">스킬 서랍</button>
   <input class="search" id="q" type="search" placeholder="스킬, 제작자, 태그 검색" aria-label="검색">
+  <a class="up" id="up" href="#" target="_blank" rel="noopener" hidden>＋ 올리기</a>
 </div></header>
 <div class="wrap">
   <nav class="side" id="side" aria-label="카테고리"></nav>
@@ -114,7 +117,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#ov").classList.remove("show")});
 $("#q").addEventListener("input",render);
 window.addEventListener("hashchange",render);
-fetch("catalog.json").then(r=>r.json()).then(d=>{TREE=d.tree;$("#home").textContent=d.site;document.title=d.site;render()})
+fetch("catalog.json").then(r=>r.json()).then(d=>{TREE=d.tree;$("#home").textContent=d.site;if(d.repo){$("#up").href=`https://github.com/${d.repo}/issues/new?template=submit.yml`;$("#up").hidden=false}document.title=d.site;render()})
  .catch(()=>{$("#main").innerHTML='<div class="empty">카탈로그를 불러오지 못했어요. npm run build를 먼저 실행했는지 확인하세요.</div>'});
 </script>
 </body>

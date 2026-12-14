@@ -6,6 +6,7 @@
 - 저장소: `junjun6318631-beep/skill-market` (브랜치 `main`)
 - 마켓플레이스 이름: `skill-market` (설치 명령: `/plugin install 이름@skill-market`)
 - 설정 파일: `catalog.config.json` (siteName, repo, branch, marketplace, owner)
+- 사이트 주소: https://skill-drawer.netlify.app (Netlify 프로젝트 `skill-drawer`, `main`에 push하면 자동 배포)
 
 ## 폴더 구조와 규칙
 - `catalog/` 아래 폴더 = 카테고리. 한글 폴더 이름과 공백을 써도 됩니다.
@@ -23,6 +24,12 @@
 3. 위 두 생성 파일은 직접 편집하지 말고, 빌드 결과를 그대로 커밋합니다. 특히 `.claude-plugin/marketplace.json`이 커밋되어야 `/plugin marketplace add`가 동작합니다.
 4. 무엇이 바뀌었는지 사용자에게 한두 문장으로 요약해 보여주고 확인을 받은 뒤 commit & push 합니다. `main`에 바로 push할 수 있으면 `main`에 push하고, 그럴 수 없는 환경(클라우드 세션 등)이면 새 브랜치에 push한 뒤 Pull Request를 만들어 사용자에게 병합(Merge)을 안내합니다.
 5. `main`에 반영되면 Netlify가 자동으로 배포합니다. 몇 분 뒤 사이트에서 확인하도록 안내합니다.
+
+## 다른 사람이 올리는 방법 (올리기 양식)
+- 사이트 오른쪽 위 **＋ 올리기** 버튼 → GitHub 이슈 양식(`.github/ISSUE_TEMPLATE/submit.yml`)이 열립니다.
+- 제출되면 `.github/workflows/submit.yml`이 실행되어 Claude가 검토하고, 카테고리를 골라(없으면 새로 만들어) `catalog/`에 넣은 뒤 `main`에 올리고 이슈에 결과를 댓글로 남깁니다.
+- 올릴 수 있는 사람은 `.github/submitters.txt`에 적힌 GitHub 아이디뿐입니다. 사람을 추가하려면 이 파일에 한 줄 추가합니다.
+- 동작하려면 저장소 Settings → Secrets and variables → Actions에 `CLAUDE_CODE_OAUTH_TOKEN`이 있어야 합니다.
 
 ## 주의
 - 점(`.`)으로 시작하는 폴더(`.claude-plugin`)는 GitHub 웹의 드래그 업로드에서 빠지므로, 웹에서 올릴 일이 있다면 "Create new file"로 직접 만들게 안내합니다. git으로 push하면 문제없습니다.

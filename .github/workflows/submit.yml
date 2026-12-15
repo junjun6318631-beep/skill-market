@@ -158,32 +158,36 @@ jobs:
             4. 영문 이름이 비었거나 규칙(영어 소문자, 숫자, 하이픈)에 맞지 않으면 알맞게 정한다.
                같은 이름의 항목이 이미 있으면: 이 제출 글로 예전에 올린 항목이면(git log에서 "(#${{ github.event.issue.number }})" 확인) 그 항목을 새 내용으로 바꾸고,
                다른 항목이면 겹치지 않게 이름을 바꾼다.
-            5. 항목 폴더를 만든다.
-               - 스킬: catalog/<카테고리>/<이름>/SKILL.md, meta.json (참고 파일이 있으면 함께 복사)
-               - 플러그인: catalog/<카테고리>/<이름>/ 아래에 플러그인 폴더 내용을 통째로 복사한다(cp -r). .claude-plugin/plugin.json, skills/, agents/, hooks/, scripts/ 등 그대로.
-                 plugin.json이 없으면 {"name","description","version":"1.0.0","author":{"name"}}로 만들고 skills/<이름>/SKILL.md 구조를 쓴다.
-                 plugin.json의 name은 폴더 이름과 같게 맞추고, 다른 필드는 지우지 않는다.
-               - 첨부가 마켓플레이스(.claude-plugin/marketplace.json + plugins/ 아래 플러그인 폴더들)라면 그 안의 플러그인마다 따로 항목을 만든다.
-                 마켓플레이스 자체의 marketplace.json, 안내 PDF/HTML 같은 마켓플레이스 바깥 파일은 복사하지 않는다.
-               - meta.json: {"title":표시 이름,"author":제작자,"tags":[...],"prompt":예시 요청}
-               - .git, __MACOSX, .DS_Store, node_modules, __pycache__ 같은 군더더기는 복사하지 않는다(복사했으면 rm으로 지운다).
-            6. `node build.mjs`를 실행하고 오류가 없는지, 출력된 항목 수가 예상과 맞는지 확인한다.
-            7. `git add -A` 후 `git commit -m "Add <이름> (#${{ github.event.issue.number }})"`로 커밋한다. push는 하지 않는다.
-            8. 결과를 파일로 남긴다(Write 도구 사용).
-               - ${{ runner.temp }}/result/status : 올렸으면 done, 올리지 않았으면 hold 한 단어만
+            5. 항목 폴더를 준비한다. 파일 복사, 빌드, 커밋은 다음 단계(워크플로)가 하므로 cp, node build.mjs, git commit은 하지 않는다.
+               - 첨부에서 통째로 가져올 폴더가 있으면 복사 목록 ${{ runner.temp }}/result/copy.tsv 를 Write 도구로 만든다.
+                 한 줄에 하나씩 "원본폴더<탭>대상폴더" 형식이고, 둘 다 저장소 기준 상대 경로다.
+                 원본은 반드시 .submission/ 으로, 대상은 반드시 catalog/ 로 시작한다. 폴더 안의 내용 전체가 대상 폴더로 복사된다.
+                 예) .submission/files/abc/plugins/my-plugin<탭>catalog/개발/작업 분배/my-plugin
+               - 스킬: 대상 catalog/<카테고리>/<이름>/ 에 SKILL.md(와 참고 파일)가 오도록 복사 목록에 적거나, 글로만 제출된 경우 Write 도구로 SKILL.md를 직접 만든다.
+               - 플러그인: 플러그인 폴더(.claude-plugin/plugin.json이 들어 있는 폴더)를 catalog/<카테고리>/<이름>/ 으로 복사하도록 적는다.
+                 plugin.json의 name은 워크플로가 폴더 이름(<이름>)으로 자동으로 맞춘다.
+                 plugin.json이 없는 플러그인이면 Write 도구로 catalog/<카테고리>/<이름>/.claude-plugin/plugin.json
+                 ({"name","description","version":"1.0.0","author":{"name"}})과 skills/<이름>/SKILL.md를 만든다.
+               - 첨부가 마켓플레이스(.claude-plugin/marketplace.json + plugins/ 아래 플러그인 폴더들)라면 그 안의 플러그인마다 한 줄씩 적는다.
+                 마켓플레이스 자체의 marketplace.json, 안내 PDF/HTML 같은 플러그인 바깥 파일은 적지 않는다.
+               - meta.json({"title":표시 이름,"author":제작자,"tags":[...],"prompt":예시 요청})과 새 카테고리의 _category.json은 Write 도구로 대상 폴더에 직접 만든다.
+               - __MACOSX, .DS_Store, node_modules, __pycache__, .git은 워크플로가 복사 후 자동으로 지운다.
+            6. (빌드와 커밋은 워크플로가 한다. 커밋 메시지에 쓸 대표 이름을 ${{ runner.temp }}/result/name 에 한 줄로 적는다.)
+            7. 결과를 파일로 남긴다(Write 도구 사용).
+               - ${{ runner.temp }}/result/status : 올릴 준비가 끝났으면 done, 올리지 않을 거면 hold 한 단어만
                - ${{ runner.temp }}/result/comment.md : 제출 글에 달 한국어 댓글. 쉬운 말로 쓴다.
-                 올렸으면: 올린 항목 목록, 넣은 카테고리와 그 이유, 새로 만든 카테고리나 바꾼 이름, 고친 점,
+                 done이면(워크플로가 올린 뒤 그대로 달린다): 올린 항목 목록, 넣은 카테고리와 그 이유, 새로 만든 카테고리나 바꾼 이름, 고친 점,
                  1~2분 뒤 https://skill-drawer.netlify.app 에서 확인할 수 있다는 안내, 플러그인이면 설치 명령
                  (/plugin marketplace add ${{ github.repository }} 와 /plugin install <이름>@skill-market).
                  검토하며 알게 된 주의할 점(예: 외부 프로그램이 필요함)이 있으면 짧게 덧붙인다.
 
             올리면 안 되는 경우(비밀번호·토큰·개인정보가 들어 있음, 설치한 사람에게 해를 끼치는 동작, 내용이 너무 부족함,
-            첨부를 내려받지 못해 확인할 수 없음)에는 커밋하지 말고 status를 hold로, comment.md에 이유와 보완할 점을 쓴다.
+            첨부를 내려받지 못해 확인할 수 없음)에는 catalog/를 건드리지 말고 status를 hold로, comment.md에 이유와 보완할 점을 쓴다.
             보완 안내에는 "이 글에 댓글로 내용을 적거나 파일을 다시 첨부하면 자동으로 다시 검토합니다"를 넣는다.
           claude_args: >-
             --max-turns 120
             --add-dir ${{ runner.temp }}/result
-            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node build.mjs),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git add:*),Bash(git commit:*),Bash(git mv:*),Bash(git rm:*),Bash(ls:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(tree:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm:*),Bash(cd:*),Bash(grep:*),Bash(sed -n:*),Bash(sort:*),Bash(jq:*),Bash(stat:*),Bash(diff:*)"
+            --allowedTools "Read,Write,Edit,Glob,Grep,Bash(node build.mjs),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*),Bash(find:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(file:*),Bash(tree:*),Bash(mkdir:*),Bash(cp:*),Bash(mv:*),Bash(rm:*),Bash(cd:*),Bash(grep:*),Bash(sed -n:*),Bash(sort:*),Bash(jq:*),Bash(stat:*),Bash(diff:*)"
 
       - name: 막힌 명령 기록 (문제 확인용)
         if: always() && steps.gate.outputs.ok == 'true'
@@ -210,6 +214,31 @@ jobs:
           git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q origin main
           pushed=no
+          git config user.name >/dev/null || git config user.name "skill-market-bot"
+          git config user.email >/dev/null || git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$status" = "done" ]; then
+            # Claude가 적은 복사 목록대로 복사 (원본은 .submission/, 대상은 catalog/ 아래만 허용)
+            if [ -f "$RESULT/copy.tsv" ]; then
+              while IFS=$'\t' read -r src dst || [ -n "$src" ]; do
+                src="${src%/}"; dst="${dst%/}"
+                [ -n "$src" ] && [ -n "$dst" ] || continue
+                case "$src$dst" in *..*) echo "건너뜀(..): $src -> $dst"; continue ;; esac
+                case "$src" in .submission/*) ;; *) echo "건너뜀(원본): $src"; continue ;; esac
+                case "$dst" in catalog/?*) ;; *) echo "건너뜀(대상): $dst"; continue ;; esac
+                [ -d "$src" ] || { echo "원본 폴더 없음: $src"; continue; }
+                mkdir -p "$dst" && cp -r "$src/." "$dst/" && echo "복사: $src -> $dst"
+                if [ -f "$dst/.claude-plugin/plugin.json" ]; then
+                  n=$(basename "$dst"); tmp=$(mktemp)
+                  jq --arg n "$n" '.name=$n' "$dst/.claude-plugin/plugin.json" > "$tmp" && mv "$tmp" "$dst/.claude-plugin/plugin.json"
+                fi
+              done < "$RESULT/copy.tsv"
+            fi
+            find catalog \( -name __MACOSX -o -name .DS_Store -o -name node_modules -o -name __pycache__ -o -name .git \) -prune -exec rm -rf {} + || true
+            node build.mjs
+            git add -A catalog public/catalog.json .claude-plugin/marketplace.json
+            name=$(head -n1 "$RESULT/name" 2>/dev/null | tr -d '\r' || true)
+            git diff --cached --quiet || git commit -q -m "Add ${name:-submission} (#$ISSUE)"
+          fi
           if [ "$status" = "done" ] && [ -n "$(git log origin/main..HEAD --oneline)" ]; then
             if git pull -q --rebase origin main && git push -q origin HEAD:main; then
               pushed=yes

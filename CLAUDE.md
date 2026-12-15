@@ -28,6 +28,7 @@
 ## 다른 사람이 올리는 방법 (올리기 양식)
 - 사이트 오른쪽 위 **＋ 올리기** 버튼 → GitHub 이슈 양식(`.github/ISSUE_TEMPLATE/submit.yml`)이 열립니다.
 - 제출되면 `.github/workflows/submit.yml`이 실행되어 Claude가 검토하고, 카테고리를 골라(없으면 새로 만들어) `catalog/`에 넣은 뒤 `main`에 올리고 이슈에 결과를 댓글로 남깁니다.
+- 첨부한 zip 파일은 자동 처리 중에 `.submission/`(커밋 안 됨)에 풀려서 Claude가 검토합니다. 제출 글에 댓글을 달거나 본문을 고치면 다시 처리됩니다.
 - 올릴 수 있는 사람은 `.github/submitters.txt`에 적힌 GitHub 아이디뿐입니다. 사람을 추가하려면 이 파일에 한 줄 추가합니다.
 - 동작하려면 저장소 Settings → Secrets and variables → Actions에 `CLAUDE_CODE_OAUTH_TOKEN`이 있어야 합니다.
 

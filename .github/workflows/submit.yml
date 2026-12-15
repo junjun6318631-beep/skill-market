@@ -222,6 +222,12 @@ jobs:
                 fi
               done < "$RESULT/copy.tsv"
             fi
+            # 새로 올라온 항목의 meta.json 에 올라온 날짜(added) 적기
+            git -c core.quotepath=false status --porcelain -uall catalog | sed -E 's/^.. //; s/^"(.*)"$/\1/' | grep '/meta\.json$' | while IFS= read -r m; do
+              [ -f "$m" ] || continue
+              jq -e '.added' "$m" >/dev/null 2>&1 && continue
+              tmp=$(mktemp); jq --arg d "$(date +%F)" '.added=$d' "$m" > "$tmp" && mv "$tmp" "$m"
+            done || true
             find catalog \( -name __MACOSX -o -name .DS_Store -o -name node_modules -o -name __pycache__ -o -name .git \) -prune -exec rm -rf {} + || true
             node build.mjs
             git add -A catalog public/catalog.json .claude-plugin/marketplace.json

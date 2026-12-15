@@ -2,6 +2,7 @@ import {readdirSync,readFileSync,writeFileSync,existsSync,mkdirSync,rmSync,statS
 import {deflateRawSync} from "node:zlib";
 import {join,relative} from "node:path";
 import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
 
 const cfg=JSON.parse(readFileSync("catalog.config.json","utf8"));
 const read=p=>existsSync(p)?readFileSync(p,"utf8"):"";
@@ -59,8 +60,10 @@ function item(p,folder){
   writeFileSync(`public/downloads/${zipName}.zip`,makeZip(p,id));
   const dl=`downloads/${encodeURIComponent(zipName)}.zip`;
   // 제출 때 첨부한 원본 파일 (originals/ 에 그대로 보관, meta.json 의 originals 목록)
+  // 이 항목이 처음 올라온 날짜 (git 기록에서, 없으면 빈 값)
+  let date=m.added||"";if(!date)try{date=execFileSync("git",["log","--diff-filter=A","--format=%cs","--",rel],{encoding:"utf8"}).trim().split("\n").pop()||""}catch{}
   const orig=(m.originals||[]).filter(o=>existsSync(o)).map(o=>({name:o.split("/").pop(),url:`https://github.com/${cfg.repo}/raw/${cfg.branch||"main"}/${o.split("/").map(encodeURIComponent).join("/")}`}));
-  return{n:m.title||id,t:plugin?"플러그인":"스킬",a:m.author||pj.author?.name||pj.author||"-",v:pj.version||m.version||"-",d,tags:m.tags||[],p:m.prompt||"",link,dl,orig,
+  return{id:hid(rel),date,n:m.title||id,t:plugin?"플러그인":"스킬",a:m.author||pj.author?.name||pj.author||"-",v:pj.version||m.version||"-",d,tags:m.tags||[],p:m.prompt||"",link,dl,orig,
     how:plugin?"Claude Code에 아래 두 줄을 차례로 붙여 넣으세요.":"아래 버튼으로 zip을 내려받아 압축을 풀고, 나온 폴더를 ~/.claude/skills/ 아래에 넣으면 Claude Code에서 쓸 수 있어요. Claude 앱(claude.ai)에서는 설정의 스킬 메뉴에서 zip을 그대로 올리면 돼요.",
     cmd:plugin?`/plugin marketplace add ${cfg.repo}\n/plugin install ${id}@${cfg.marketplace}`:link};
 }

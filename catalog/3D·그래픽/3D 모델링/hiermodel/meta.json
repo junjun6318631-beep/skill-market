@@ -1,1 +1,15 @@
-{"title":"3D 모델링 정교화 플러그인","author":"이영준","tags":["3D","Blender","모델링","서브에이전트","스타일 프리셋"],"prompt":"Blender로 로우폴리 스타일의 거미 로봇을 부품 1000개 이상으로 정교하게 만들어 줘"}
+{
+  "title": "3D 모델링 정교화 플러그인",
+  "author": "이영준",
+  "tags": [
+    "3D",
+    "Blender",
+    "모델링",
+    "서브에이전트",
+    "스타일 프리셋"
+  ],
+  "prompt": "Blender로 로우폴리 스타일의 거미 로봇을 부품 1000개 이상으로 정교하게 만들어 줘",
+  "originals": [
+    "originals/issue-2/hiermodel-all-v0.7.0.zip"
+  ]
+}

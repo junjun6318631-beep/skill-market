@@ -58,7 +58,9 @@ function item(p,folder){
   let zipName=id;if(usedZip.has(zipName))zipName=`${id}-${hid(rel).slice(1,6)}`;usedZip.add(zipName);
   writeFileSync(`public/downloads/${zipName}.zip`,makeZip(p,id));
   const dl=`downloads/${encodeURIComponent(zipName)}.zip`;
-  return{n:m.title||id,t:plugin?"플러그인":"스킬",a:m.author||pj.author?.name||pj.author||"-",v:pj.version||m.version||"-",d,tags:m.tags||[],p:m.prompt||"",link,dl,
+  // 제출 때 첨부한 원본 파일 (originals/ 에 그대로 보관, meta.json 의 originals 목록)
+  const orig=(m.originals||[]).filter(o=>existsSync(o)).map(o=>({name:o.split("/").pop(),url:`https://github.com/${cfg.repo}/raw/${cfg.branch||"main"}/${o.split("/").map(encodeURIComponent).join("/")}`}));
+  return{n:m.title||id,t:plugin?"플러그인":"스킬",a:m.author||pj.author?.name||pj.author||"-",v:pj.version||m.version||"-",d,tags:m.tags||[],p:m.prompt||"",link,dl,orig,
     how:plugin?"Claude Code에 아래 두 줄을 차례로 붙여 넣으세요.":"아래 버튼으로 zip을 내려받아 압축을 풀고, 나온 폴더를 ~/.claude/skills/ 아래에 넣으면 Claude Code에서 쓸 수 있어요. Claude 앱(claude.ai)에서는 설정의 스킬 메뉴에서 zip을 그대로 올리면 돼요.",
     cmd:plugin?`/plugin marketplace add ${cfg.repo}\n/plugin install ${id}@${cfg.marketplace}`:link};
 }

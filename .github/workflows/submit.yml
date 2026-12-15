@@ -59,26 +59,11 @@ jobs:
         run: |
           mkdir -p "$SUB/files" "$RESULT"
           echo ".submission/" >> .git/info/exclude
-          # 제출 글 본문과 댓글을 파일로 저장 (Claude가 읽음)
-          {
-            echo "# 제출 글 #$ISSUE"
-            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" --jq '"제목: " + .title + "\n작성자: " + .user.login + "\n\n" + .body'
-            echo
-            echo "# 댓글 (오래된 순)"
-            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments?per_page=100" \
-              --jq '.[] | "\n---\n작성자: " + .user.login + " (" + .created_at + ")\n\n" + .body'
-          } > "$SUB/issue.md"
-          # 첨부 파일 내려받기, zip은 풀기
-          grep -oE 'https://github\.com/user-attachments/(files|assets)/[A-Za-z0-9_./%-]+' "$SUB/issue.md" \
-            | sort -u | head -n 10 | while read -r url; do
-              name=$(basename "$url" | tr -cd 'A-Za-z0-9._-')
-              [ -n "$name" ] || name=file
-              if curl -sSfL --max-filesize 30000000 -o "$SUB/files/$name" "$url"; then
-                echo "받음: $name"
-              else
-                echo "못 받음: $url" | tee -a "$SUB/download_errors.txt"
-              fi
-            done || true
+          # 제출 글 본문·댓글은 issue.md 로, 첨부 파일은 files/ 에 원래 이름 그대로 내려받기
+          bash .github/scripts/fetch-attachments.sh "$ISSUE" "$SUB"
+          # 원본 보관용 사본 (압축을 풀기 전 상태 그대로)
+          mkdir -p "$RUNNER_TEMP/originals"
+          find "$SUB/files" -maxdepth 1 -type f -exec cp {} "$RUNNER_TEMP/originals/" \;
           # 압축 파일 풀기: .zip, .skill(스킬 패키지, zip 형식), .plugin, .tar.gz, .tgz
           # zip 안의 zip처럼 겹쳐 있어도 4단계까지 끝까지 풉니다. 풀린 폴더는 압축 파일과 같은 이름입니다.
           for pass in 1 2 3 4; do
@@ -241,7 +226,14 @@ jobs:
             node build.mjs
             git add -A catalog public/catalog.json .claude-plugin/marketplace.json
             name=$(head -n1 "$RESULT/name" 2>/dev/null | tr -d '\r' || true)
-            git diff --cached --quiet || git commit -q -m "Add ${name:-submission} (#$ISSUE)"
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Add ${name:-submission} (#$ISSUE)"
+              # 첨부한 원본 파일을 그대로 보관하고 카드에 링크
+              bash .github/scripts/save-originals.sh "$ISSUE" "$RUNNER_TEMP/originals" HEAD
+              node build.mjs
+              git add public/catalog.json .claude-plugin/marketplace.json
+              git diff --cached --quiet || git commit -q --amend --no-edit
+            fi
           fi
           if [ "$status" = "done" ] && [ -n "$(git log origin/main..HEAD --oneline)" ]; then
             for try in 1 2 3; do

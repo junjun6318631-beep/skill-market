@@ -61,6 +61,7 @@ h2{font-size:15px;margin:26px 0 10px;color:var(--muted);font-weight:500}
 .btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:5px 12px;white-space:nowrap}
 .btn.g{background:var(--soft);color:var(--text)}
 a.btn{display:inline-block;text-decoration:none;margin:4px 8px 4px 0}
+.orig{font-size:13px;color:var(--muted);margin:2px 0 10px}
 .note{font-size:12px;color:var(--muted);margin-top:28px}
 @media (max-width:820px){.wrap{grid-template-columns:1fr}nav.side{display:none}.tag{display:none}}
 </style>
@@ -104,7 +105,7 @@ function render(){
 function openItem(name){
   const f=all().find(x=>x.it.n===name);if(!f)return;const{it,where}=f;
   const cmd=it.cmd;
-  $("#modal").innerHTML=`<h3>${esc(it.n)}</h3><div class="meta">${esc(it.t)} · ${esc(it.a)} · v${esc(it.v)}<br>${esc(where.join(" › "))}</div><p>${esc(it.d)}</p><div>${it.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>${it.p?`<h2>이렇게 말해 보세요</h2><div class="box"><code>${esc(it.p)}</code></div>`:""}<h2>설치 방법</h2><p>${esc(it.how)}</p><div class="box"><code id="cmd" style="white-space:pre-wrap">${esc(cmd)}</code><button class="btn" id="cp">복사</button></div>${it.dl?`<a class="btn" href="${esc(it.dl)}" download>파일 내려받기 (.zip)</a> `:""}<a href="${esc(it.link)}" target="_blank" rel="noopener">저장소에서 보기</a> <button class="btn g" id="close">닫기</button>`;
+  $("#modal").innerHTML=`<h3>${esc(it.n)}</h3><div class="meta">${esc(it.t)} · ${esc(it.a)} · v${esc(it.v)}<br>${esc(where.join(" › "))}</div><p>${esc(it.d)}</p><div>${it.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>${it.p?`<h2>이렇게 말해 보세요</h2><div class="box"><code>${esc(it.p)}</code></div>`:""}<h2>설치 방법</h2><p>${esc(it.how)}</p><div class="box"><code id="cmd" style="white-space:pre-wrap">${esc(cmd)}</code><button class="btn" id="cp">복사</button></div>${it.dl?`<a class="btn" href="${esc(it.dl)}" download>파일 내려받기 (.zip)</a> `:""}${(it.orig||[]).length?`<div class="orig">제출된 원본 파일: ${it.orig.map(o=>`<a href="${esc(o.url)}">${esc(o.name)}</a>`).join(", ")}</div>`:""}<a href="${esc(it.link)}" target="_blank" rel="noopener">저장소에서 보기</a> <button class="btn g" id="close">닫기</button>`;
   $("#ov").classList.add("show");
   $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(cmd);$("#cp").textContent="복사됨"}catch(e){$("#cp").textContent="직접 복사해 주세요"}};
   $("#close").onclick=()=>$("#ov").classList.remove("show");

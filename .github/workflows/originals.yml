@@ -1,0 +1,42 @@
+# 이미 올라간 제출 글의 첨부 원본 파일을 나중에 보관할 때 씁니다.
+# Actions 탭 → "원본 파일 보관" → Run workflow → 제출 글 번호 입력
+name: 원본 파일 보관
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "제출 글 번호 (예: 2)"
+        required: true
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ inputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 원본 파일 받아서 보관
+        run: |
+          case "$ISSUE" in ''|*[!0-9]*) echo "제출 글 번호는 숫자여야 합니다"; exit 1 ;; esac
+          git config user.name "skill-market-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(git log --format=%H -n1 --grep "(#$ISSUE)" -- catalog)
+          [ -n "$commit" ] || { echo "#$ISSUE 로 올라간 항목을 찾지 못했습니다"; exit 1; }
+          bash .github/scripts/fetch-attachments.sh "$ISSUE" "$RUNNER_TEMP/sub"
+          bash .github/scripts/save-originals.sh "$ISSUE" "$RUNNER_TEMP/sub/files" "$commit"
+          node build.mjs
+          git add public/catalog.json .claude-plugin/marketplace.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; exit 0; fi
+          git commit -q -m "Save original files (#$ISSUE)"
+          git push -q origin HEAD:main

@@ -29,6 +29,8 @@
 - 사이트 오른쪽 위 **＋ 올리기** 버튼 → GitHub 이슈 양식(`.github/ISSUE_TEMPLATE/submit.yml`)이 열립니다.
 - 제출되면 `.github/workflows/submit.yml`이 실행되어 Claude가 검토하고, 카테고리를 골라(없으면 새로 만들어) `catalog/`에 넣은 뒤 `main`에 올리고 이슈에 결과를 댓글로 남깁니다.
 - 첨부한 zip 파일은 자동 처리 중에 저장소 밖 임시 폴더에 풀려서 Claude가 검토합니다. Claude는 검토·파일 정리·커밋만 하고, main에 올리기·댓글·글 닫기는 워크플로가 합니다. 제출 글에 댓글을 달거나 본문을 고치면 다시 처리됩니다.
+- 제출 때 첨부한 원본 파일은 `originals/issue-<번호>/`에 그대로 보관되고, 그 항목의 `meta.json`에 `"originals"` 목록으로 적혀 카드에 "제출된 원본 파일" 링크로 나옵니다. 예전 제출의 원본을 나중에 보관하려면 Actions 탭의 "원본 파일 보관" 워크플로를 제출 글 번호로 실행합니다.
+- 카드의 "파일 내려받기 (.zip)"는 빌드할 때 항목 폴더를 압축해 `public/downloads/`에 만듭니다(커밋하지 않음).
 - 올릴 수 있는 사람은 `.github/submitters.txt`에 적힌 GitHub 아이디뿐입니다. 사람을 추가하려면 이 파일에 한 줄 추가합니다.
 - 동작하려면 저장소 Settings → Secrets and variables → Actions에 `CLAUDE_CODE_OAUTH_TOKEN`이 있어야 합니다.
 

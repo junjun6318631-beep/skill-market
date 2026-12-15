@@ -1,4 +1,5 @@
-import {readdirSync,readFileSync,writeFileSync,existsSync,mkdirSync} from "node:fs";
+import {readdirSync,readFileSync,writeFileSync,existsSync,mkdirSync,rmSync,statSync} from "node:fs";
+import {deflateRawSync} from "node:zlib";
 import {join,relative} from "node:path";
 import {createHash} from "node:crypto";
 
@@ -15,6 +16,35 @@ function front(t){
   return o;
 }
 const plugins=[];
+
+// 항목 폴더를 zip으로 묶어 public/downloads/ 에 둡니다. (사이트의 "파일 내려받기" 버튼)
+const CRC=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0});
+const crc32=b=>{let c=0xFFFFFFFF;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+const SKIP=new Set([".git",".DS_Store","__MACOSX","node_modules","__pycache__","meta.json"]);
+function filesIn(dir,base=""){
+  return readdirSync(dir,{withFileTypes:true}).filter(e=>!SKIP.has(e.name)).flatMap(e=>{
+    const rel=base?`${base}/${e.name}`:e.name;
+    return e.isDirectory()?filesIn(join(dir,e.name),rel):e.isFile()?[rel]:[];
+  }).sort();
+}
+function makeZip(dir,root){
+  const locals=[],centrals=[];let off=0;
+  for(const rel of filesIn(dir)){
+    const data=readFileSync(join(dir,rel)),comp=deflateRawSync(data,{level:9}),useDeflate=comp.length<data.length;
+    const body=useDeflate?comp:data,name=Buffer.from(`${root}/${rel}`,"utf8"),crc=crc32(data);
+    const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50,0);h.writeUInt16LE(20,4);h.writeUInt16LE(0x0800,6);h.writeUInt16LE(useDeflate?8:0,8);
+    h.writeUInt16LE(0,10);h.writeUInt16LE(0x21,12);h.writeUInt32LE(crc,14);h.writeUInt32LE(body.length,18);h.writeUInt32LE(data.length,22);h.writeUInt16LE(name.length,26);
+    const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50,0);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(0x0800,8);c.writeUInt16LE(useDeflate?8:0,10);
+    c.writeUInt16LE(0,12);c.writeUInt16LE(0x21,14);c.writeUInt32LE(crc,16);c.writeUInt32LE(body.length,20);c.writeUInt32LE(data.length,24);c.writeUInt16LE(name.length,28);
+    c.writeUInt32LE((statSync(join(dir,rel)).mode&0xFFFF)<<16>>>0,38);c.writeUInt32LE(off,42);
+    locals.push(h,name,body);centrals.push(c,name);off+=30+name.length+body.length;
+  }
+  const cd=Buffer.concat(centrals),e=Buffer.alloc(22);
+  e.writeUInt32LE(0x06054b50,0);e.writeUInt16LE(centrals.length/2,8);e.writeUInt16LE(centrals.length/2,10);e.writeUInt32LE(cd.length,12);e.writeUInt32LE(off,16);
+  return Buffer.concat([...locals,cd,e]);
+}
+rmSync("public/downloads",{recursive:true,force:true});mkdirSync("public/downloads",{recursive:true});
+const usedZip=new Set();
 const isPlugin=p=>existsSync(join(p,".claude-plugin","plugin.json"));
 const isItem=p=>isPlugin(p)||existsSync(join(p,"SKILL.md"));
 
@@ -25,8 +55,11 @@ function item(p,folder){
   const link=`https://github.com/${cfg.repo}/tree/${cfg.branch||"main"}/${encodeURI(rel)}`;
   const d=m.description||pj.description||sk.description||"";
   if(plugin)plugins.push({name:id,source:"./"+rel,description:d});
-  return{n:m.title||id,t:plugin?"플러그인":"스킬",a:m.author||pj.author?.name||pj.author||"-",v:pj.version||m.version||"-",d,tags:m.tags||[],p:m.prompt||"",link,
-    how:plugin?"Claude Code에 아래 두 줄을 차례로 붙여 넣으세요.":"이 폴더를 내려받아 ~/.claude/skills/ 아래에 넣으면 Claude Code에서 쓸 수 있어요.",
+  let zipName=id;if(usedZip.has(zipName))zipName=`${id}-${hid(rel).slice(1,6)}`;usedZip.add(zipName);
+  writeFileSync(`public/downloads/${zipName}.zip`,makeZip(p,id));
+  const dl=`downloads/${encodeURIComponent(zipName)}.zip`;
+  return{n:m.title||id,t:plugin?"플러그인":"스킬",a:m.author||pj.author?.name||pj.author||"-",v:pj.version||m.version||"-",d,tags:m.tags||[],p:m.prompt||"",link,dl,
+    how:plugin?"Claude Code에 아래 두 줄을 차례로 붙여 넣으세요.":"아래 버튼으로 zip을 내려받아 압축을 풀고, 나온 폴더를 ~/.claude/skills/ 아래에 넣으면 Claude Code에서 쓸 수 있어요. Claude 앱(claude.ai)에서는 설정의 스킬 메뉴에서 zip을 그대로 올리면 돼요.",
     cmd:plugin?`/plugin marketplace add ${cfg.repo}\n/plugin install ${id}@${cfg.marketplace}`:link};
 }
 // 폴더 = 카테고리. SKILL.md 또는 plugin.json이 있는 폴더 = 항목.

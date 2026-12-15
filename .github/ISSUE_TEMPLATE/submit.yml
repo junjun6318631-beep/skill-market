@@ -9,7 +9,7 @@ body:
         빈칸을 채우고 맨 아래 **Create** 버튼을 누르면 됩니다.
         몇 분 안에 Claude가 검토해서 사이트에 올리고, 어디에 넣었는지 이 글에 댓글로 알려 드립니다.
         모르는 칸은 비워 두세요. Claude가 알아서 채웁니다.
-        파일이 여러 개이거나 플러그인이면 **zip 파일을 끌어다 놓아 첨부**해도 됩니다. Claude가 압축을 풀어 검토합니다.
+        **파일 첨부** 칸에 SKILL.md 파일이나 zip 파일을 끌어다 놓으면 Claude가 열어서 검토합니다.
         보완할 게 있으면 이 글에 댓글을 달면 자동으로 다시 검토합니다.
   - type: dropdown
     id: kind
@@ -44,10 +44,8 @@ body:
   - type: textarea
     id: description
     attributes:
-      label: 설명
-      description: 이 스킬이 무엇을 해 주는지 한두 문장으로 적어 주세요.
-    validations:
-      required: true
+      label: 설명 (선택)
+      description: 이 스킬이 무엇을 해 주는지 한두 문장으로 적어 주세요. 비워 두면 Claude가 파일을 읽고 씁니다.
   - type: input
     id: author
     attributes:
@@ -68,14 +66,15 @@ body:
       description: 이 스킬을 쓸 때 Claude에게 이렇게 말하면 된다는 예시입니다.
       placeholder: 예) 이 회의 녹취록을 회의록으로 정리해 줘
   - type: textarea
-    id: skill
+    id: files
     attributes:
-      label: SKILL.md 내용 또는 파일 첨부
-      description: SKILL.md 내용을 붙여 넣거나, zip 파일을 이 칸에 끌어다 놓아 첨부하세요. 파일이 없으면 스킬이 할 일을 자세히 적어 주셔도 됩니다.
+      label: 파일 첨부
+      description: SKILL.md 파일이나, 여러 파일을 묶은 zip 파일을 이 칸에 끌어다 놓으세요. 칸 아래쪽을 눌러 파일을 골라도 됩니다.
+      placeholder: 여기에 파일을 끌어다 놓으세요
     validations:
       required: true
   - type: textarea
     id: extra
     attributes:
-      label: 추가 파일이나 요청 (선택)
-      description: 함께 넣을 다른 파일 내용이나 Claude에게 전할 말을 적어 주세요.
+      label: Claude에게 전할 말 (선택)
+      description: 원하는 점이나 참고할 내용이 있으면 적어 주세요.

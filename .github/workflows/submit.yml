@@ -93,8 +93,9 @@ jobs:
 
             첨부 파일: 이슈에 첨부된 파일은 이미 `.submission/` 폴더에 내려받아 두었고, zip은 같은 이름의 폴더에 풀려 있다.
             (`.submission/`은 커밋되지 않는 임시 폴더다. 내려받기에 실패한 파일은 `.submission/_download_errors.txt`에 적혀 있다.)
-            SKILL.md 칸이 비어 있거나 "파일 첨부함" 같은 말만 있으면 첨부 파일 안에서 SKILL.md, .claude-plugin/plugin.json,
-            .claude-plugin/marketplace.json 등을 찾아 그 내용을 원본으로 쓴다.
+            제출 내용의 원본은 첨부 파일이다(양식의 "파일 첨부" 칸, 예전 양식이면 다른 칸에 붙은 링크일 수도 있다).
+            첨부 파일 안에서 SKILL.md, .claude-plugin/plugin.json, .claude-plugin/marketplace.json 등을 찾아 그 내용을 원본으로 쓴다.
+            첨부 파일이 없고 글로만 내용을 적었다면 그 글로 SKILL.md를 만든다.
 
             할 일:
             1. 제출 내용을 검토한다. 설명이 실제 파일 내용과 맞는지, 빠진 정보가 없는지 본다.

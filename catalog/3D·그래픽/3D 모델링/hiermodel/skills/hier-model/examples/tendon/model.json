@@ -1,0 +1,343 @@
+{
+  "name": "tendon",
+  "unit": "m",
+  "notes": "Tempura rice bowl (tendon). Z up, front = -Y. Bowl 17.6 cm across; two prawns lean against each other with tails up at the back, vegetables in front.",
+  "bounds": {
+    "min": [
+      -0.11,
+      -0.11,
+      0.0
+    ],
+    "max": [
+      0.11,
+      0.11,
+      0.17
+    ]
+  },
+  "part_budget": 138,
+  "style": {
+    "preset": "hard_surface_real",
+    "bevel": 0.003,
+    "bevel_ratio": 0.3,
+    "bevel_segments": 3,
+    "detail_density": 1.4,
+    "tiers": {
+      "L": [
+        1,
+        40
+      ],
+      "M": [
+        5,
+        60
+      ],
+      "S": [
+        10,
+        95
+      ]
+    },
+    "fastener_max_pct": 0,
+    "bare_check": false,
+    "render": {
+      "world": "#2a211c",
+      "outline": false,
+      "cavity": true
+    },
+    "palette": {
+      "lacquer": {
+        "color": "#2a1a15",
+        "rough": 0.15,
+        "ior": 1.5,
+        "coat": 1.0,
+        "coat_rough": 0.03
+      },
+      "lacquer_red": {
+        "color": "#8a1a12",
+        "rough": 0.2,
+        "ior": 1.5,
+        "coat": 1.0,
+        "coat_rough": 0.04
+      },
+      "gold": {
+        "material": "gold",
+        "rough": 0.25
+      },
+      "rice": {
+        "color": "#f1ede3",
+        "rough": 0.45,
+        "ior": 1.45,
+        "sss": 0.45,
+        "sss_radius": [
+          1.0,
+          0.95,
+          0.85
+        ],
+        "sss_scale": 0.002,
+        "coat": 0.2,
+        "coat_rough": 0.25
+      },
+      "batter": {
+        "color": "#b8860a",
+        "rough": 0.55,
+        "ior": 1.47,
+        "coat": 0.15,
+        "coat_rough": 0.25
+      },
+      "batter_pale": {
+        "color": "#d9b02a",
+        "rough": 0.6,
+        "ior": 1.47,
+        "coat": 0.12,
+        "coat_rough": 0.3
+      },
+      "shrimp": {
+        "color": "#e0532c",
+        "rough": 0.35,
+        "ior": 1.45,
+        "sss": 0.35,
+        "sss_radius": [
+          1.0,
+          0.45,
+          0.25
+        ],
+        "sss_scale": 0.003,
+        "coat": 0.5,
+        "coat_rough": 0.1
+      },
+      "shrimp_tip": {
+        "color": "#5a1a10",
+        "rough": 0.3,
+        "ior": 1.45,
+        "coat": 0.5,
+        "coat_rough": 0.1
+      },
+      "eggplant": {
+        "color": "#2a0f2c",
+        "rough": 0.2,
+        "ior": 1.45,
+        "coat": 0.9,
+        "coat_rough": 0.05
+      },
+      "eggplant_in": {
+        "color": "#d9c48e",
+        "rough": 0.5,
+        "ior": 1.45,
+        "sss": 0.3,
+        "sss_radius": [
+          1.0,
+          0.9,
+          0.6
+        ],
+        "sss_scale": 0.003
+      },
+      "kabocha": {
+        "color": "#e8901c",
+        "rough": 0.5,
+        "ior": 1.45,
+        "sss": 0.3,
+        "sss_radius": [
+          1.0,
+          0.6,
+          0.3
+        ],
+        "sss_scale": 0.003
+      },
+      "kabocha_skin": {
+        "color": "#2f4a28",
+        "rough": 0.4,
+        "ior": 1.45,
+        "coat": 0.4,
+        "coat_rough": 0.15
+      },
+      "shishito": {
+        "color": "#4a8a26",
+        "rough": 0.25,
+        "ior": 1.45,
+        "coat": 0.8,
+        "coat_rough": 0.06,
+        "sss": 0.15,
+        "sss_radius": [
+          0.6,
+          1.0,
+          0.4
+        ],
+        "sss_scale": 0.002
+      },
+      "stem": {
+        "color": "#6b7a3a",
+        "rough": 0.6,
+        "ior": 1.45
+      },
+      "shiitake": {
+        "color": "#4a2c18",
+        "rough": 0.65,
+        "ior": 1.45,
+        "sheen": 0.2,
+        "sheen_rough": 0.5
+      },
+      "gills": {
+        "color": "#d2bf9e",
+        "rough": 0.8,
+        "ior": 1.45,
+        "sheen": 0.3,
+        "sheen_rough": 0.6
+      },
+      "renkon": {
+        "color": "#e9dfc6",
+        "rough": 0.45,
+        "ior": 1.45,
+        "sss": 0.35,
+        "sss_radius": [
+          1.0,
+          0.95,
+          0.8
+        ],
+        "sss_scale": 0.003
+      },
+      "renkon_hole": {
+        "color": "#4a3c2c",
+        "rough": 0.7,
+        "ior": 1.45
+      },
+      "mitsuba": {
+        "color": "#3f8a2a",
+        "rough": 0.35,
+        "ior": 1.45,
+        "sss": 0.3,
+        "sss_radius": [
+          0.6,
+          1.0,
+          0.4
+        ],
+        "sss_scale": 0.001
+      },
+      "onion": {
+        "color": "#efe3b8",
+        "rough": 0.4,
+        "ior": 1.45,
+        "sss": 0.4,
+        "sss_radius": [
+          1.0,
+          0.95,
+          0.7
+        ],
+        "sss_scale": 0.002,
+        "coat": 0.3,
+        "coat_rough": 0.1
+      },
+      "carrot": {
+        "color": "#e8701c",
+        "rough": 0.4,
+        "ior": 1.45,
+        "sss": 0.3,
+        "sss_radius": [
+          1.0,
+          0.5,
+          0.2
+        ],
+        "sss_scale": 0.002
+      },
+      "calyx": {
+        "color": "#2e3320",
+        "rough": 0.45,
+        "sheen": 0.3
+      }
+    },
+    "language": "Photoreal Japanese tendon: a black lacquer donburi with a red interior and gold rim, glossy short-grain rice with individual grains, tempura in a craggy lacy batter (many small irregular crisp lumps and flakes, not a smooth shell) partly soaked dark with sweet soy tare, two straight prawns with bright red tails standing up at the back, kabocha, eggplant fan, shishito, shiitake and lotus root in front; soft irregular forms, nothing perfectly symmetric."
+  },
+  "zones": [
+    {
+      "id": "bowl",
+      "bbox": {
+        "min": [
+          -0.092,
+          -0.092,
+          0.0
+        ],
+        "max": [
+          0.092,
+          0.092,
+          0.084
+        ]
+      },
+      "budget": 4,
+      "brief": "Donburi: lacquer bowl with foot ring, red interior, gold rim line."
+    },
+    {
+      "id": "rice",
+      "bbox": {
+        "min": [
+          -0.082,
+          -0.082,
+          0.012
+        ],
+        "max": [
+          0.082,
+          0.082,
+          0.09
+        ]
+      },
+      "budget": 2,
+      "brief": "Rice mound filling the bowl, ~2600 scattered grains on the visible surface."
+    },
+    {
+      "id": "prawns",
+      "bbox": {
+        "min": [
+          -0.09,
+          -0.06,
+          0.055
+        ],
+        "max": [
+          0.09,
+          0.11,
+          0.17
+        ]
+      },
+      "budget": 24,
+      "brief": "Two straight prawn tempura leaning up at the back, craggy batter, red fanned tails over the rim. No sauce.",
+      "rests_on": [
+        "rice"
+      ]
+    },
+    {
+      "id": "veg",
+      "bbox": {
+        "min": [
+          -0.1,
+          -0.1,
+          0.045
+        ],
+        "max": [
+          0.1,
+          0.07,
+          0.15
+        ]
+      },
+      "budget": 104,
+      "brief": "Kabocha slice, half eggplant (scored skin, calyx), shishito, shiitake, lotus root slice, each fully dipped in thin batter (coat). A kakiage in the centre. No sauce.",
+      "rests_on": [
+        "rice"
+      ]
+    },
+    {
+      "id": "sauce",
+      "bbox": {
+        "min": [
+          -0.085,
+          -0.085,
+          0.055
+        ],
+        "max": [
+          0.085,
+          0.085,
+          0.145
+        ]
+      },
+      "budget": 4,
+      "brief": "A mitsuba sprig laid on the right prawn (placed with ctx.surface_top).",
+      "rests_on": [
+        "prawns"
+      ]
+    }
+  ]
+}

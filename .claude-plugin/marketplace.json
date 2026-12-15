@@ -5,6 +5,11 @@
   },
   "plugins": [
     {
+      "name": "hiermodel",
+      "source": "./catalog/3D·그래픽/3D 모델링/hiermodel",
+      "description": "Hierarchical multi-agent hard-surface 3D modelling in Blender: split a model into zones, build each zone with its own subagent (1000-2000 parts total), assemble, render and export. 20 style presets (palette, part shapes, detail targets) and an offline HTML viewer with live style preview."
+    },
+    {
       "name": "pr-review",
       "source": "./catalog/개발/코드 리뷰/pr-review",
       "description": "풀 리퀘스트를 읽고 버그 가능성과 개선점을 코멘트로 남깁니다."

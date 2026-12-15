@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ 3D 뷰어</title>
+<style>
+:root{color-scheme:dark;--bg:#14161a;--ink:#f2f2f0;--dim:#9aa0a8;--red:#c8302a;--panel:#1d2026;--line:#2c3038}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr 340px;grid-template-areas:"head head" "stage side" "foot side";overflow:hidden}
+header{grid-area:head;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:12px 18px 8px;border-bottom:1px solid var(--line)}
+h1{font:800 24px/1.1 system-ui,sans-serif;margin:0}
+h1 b{color:var(--red)}
+header p{margin:0;color:var(--dim);font-size:14px}
+#stage{grid-area:stage;position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.px{image-rendering:pixelated}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);text-align:center;padding:20px}
+#tip{position:absolute;left:14px;bottom:10px;color:var(--dim);font-size:13px;pointer-events:none;text-shadow:0 1px 2px #000}
+#hover{position:absolute;right:14px;bottom:10px;font-size:13px;color:#fff;background:#000b;padding:4px 10px;border-radius:6px;display:none}
+footer{grid-area:foot;background:var(--panel);border-top:1px solid var(--line);padding:10px 14px 12px;display:grid;gap:8px}
+aside{grid-area:side;background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:12px 14px 16px;display:grid;gap:12px;align-content:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lab{color:var(--dim);font-size:13px;width:3.6em}
+button{font:inherit;font-size:14px;color:var(--ink);background:#2a2e36;border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 12px;cursor:pointer}
+button:hover{background:#343944}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.on{background:var(--red);border-color:var(--red)}
+button.off{opacity:.45;text-decoration:line-through}
+input[type=range]{width:min(320px,60vw);accent-color:var(--red);height:36px}
+.n{color:var(--dim);font-size:12px;margin-left:4px}
+h2{font-size:13px;font-weight:600;color:var(--dim);margin:0 0 6px;letter-spacing:.02em}
+#styles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#styles button{min-height:34px;font-size:13px;text-align:left;padding:4px 9px;line-height:1.25}
+#card{background:#14171c;border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+#card h3{margin:0 0 2px;font-size:17px}
+#card .en{color:var(--dim);font-size:12px;margin:0 0 8px}
+#card .sum{margin:0 0 10px}
+#card h4{margin:10px 0 3px;font-size:12px;color:var(--dim);font-weight:600}
+#card ul{margin:0;padding-left:18px}
+#card li{margin:2px 0;font-size:14px}
+#card .lang{font-size:12px;color:var(--dim);margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.sw{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.sw span{width:22px;height:22px;border-radius:5px;border:1px solid #0006}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer;min-height:32px}
+label.chk input{width:18px;height:18px;accent-color:var(--red)}
+.note{font-size:12px;color:var(--dim)}
+@media (max-width:900px){
+  body{grid-template-columns:1fr;grid-template-rows:auto 55vh auto auto;grid-template-areas:"head" "stage" "foot" "side";overflow:auto}
+  html,body{height:auto}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>__TITLE__ <b>3D</b></h1>
+  <p id="sum">불러오는 중…</p>
+</header>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="load">모델 불러오는 중…</div>
+  <div id="tip">드래그: 회전 · 휠/핀치: 확대 · 오른쪽 드래그: 이동</div>
+  <div id="hover"></div>
+</div>
+<footer>
+  <div class="row"><span class="lab">시점</span><span id="views" class="row"></span><button id="spin">자동 회전</button><button id="wire">와이어프레임</button></div>
+  <div class="row"><span class="lab">분해</span><input id="explode" type="range" min="0" max="100" value="0" aria-label="구역 분해 정도"></div>
+  <div class="row"><span class="lab">구역</span><span id="zones" class="row"></span></div>
+</footer>
+<aside>
+  <div><h2>작풍 미리보기</h2><div id="styles"></div></div>
+  <div id="card"></div>
+  <div>
+    <label class="chk"><input type="checkbox" id="hideSmall" checked> 이 작풍에서 빼는 작은 파츠 숨기기 <span id="hideN" class="note"></span></label>
+    <label class="chk"><input type="checkbox" id="outline" checked> 외곽선 (작풍 기본값)</label>
+    <p class="note">뷰어는 색·재질·조명·외곽선·파츠 숨김만 바꿉니다. 베벨, 면 수, 복셀 같은 형태 규칙은 <code>model.json</code>의 <code>style.preset</code>으로 다시 빌드해야 적용됩니다.</p>
+  </div>
+</aside>
+<!--__THREE__-->
+<script>
+window.addEventListener('error', e => { if (window.__msg) return; const l = document.getElementById('load'); if (l) l.textContent = '오류: ' + e.message; });
+</script>
+<script>
+{
+if (!window.THREE || !THREE.OrbitControls || !THREE.GLTFLoader) { window.__msg = 1; document.getElementById('load').textContent = '불러오기 실패: three.js를 실행하지 못했습니다'; throw new Error('three.js missing'); }
+const GLB = "__GLB__";
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+const cv = $('c'), stage = $('stage');
+const R = new THREE.WebGLRenderer({canvas: cv, antialias: true});
+const DPR = Math.min(devicePixelRatio, 2);
+R.setPixelRatio(DPR);
+R.outputColorSpace = THREE.SRGBColorSpace;
+// the same view transform as the Cycles check render (AgX), so colours read the same in both.
+// Physically based modes use it; flat / toon / pixel / hologram styles keep their exact colours.
+R.toneMapping = THREE.AgXToneMapping;
+R.toneMappingExposure = DATA.exposure || 1.0;
+const LK = DATA.light_k || Math.PI;   // r155+ lights are physical (candela): x pi keeps the old balance
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+cam.up.set(0, 0, 1);              // the model is Z-up; OrbitControls reads up only when it is created
+const ctl = new THREE.OrbitControls(cam, cv);
+ctl.enableDamping = true;
+// soft studio reflections so metals, coat and glass have something to reflect (physically, a metal
+// with nothing around it is black)
+if (THREE.RoomEnvironment) {
+  const pm = new THREE.PMREMGenerator(R);
+  scene.environment = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = DATA.env_k ?? 0.15;   // r163+: material.envMapIntensity no longer scales scene.environment
+}
+const hemi = new THREE.HemisphereLight(0xdfe8ff, 0x2a2420, 0.9); hemi.position.set(0, 0, 1); scene.add(hemi);
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(2, -3, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0x9fc0ff, 0.9); rim.position.set(-3, 3, 2); scene.add(rim);
+const grid = new THREE.GridHelper(4, 20, 0x3a3f48, 0x262a31); grid.rotation.x = Math.PI / 2; scene.add(grid);
+grid.material.transparent = true; grid.material.opacity = 0.45; grid.material.toneMapped = false;
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 64), new THREE.MeshBasicMaterial({color: 0x040506, transparent: true, opacity: 0.6}));
+floor.position.z = -0.001; scene.add(floor);
+let pixel = 1;
+function size() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  R.setPixelRatio(DPR * pixel);
+  R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(size).observe(stage);
+const lin = hex => new THREE.Color(hex);   // colour management converts sRGB hex to linear
+const ENV_K = DATA.env_k ?? 0.15;   // RoomEnvironment is a bright studio; at full strength glossy dark parts read as silver
+
+// ------------------------------------------------------------ style data
+const STY = DATA.styles, ORDER = ['original'].concat(DATA.order);
+const ORIG = {name_ko: '모델 원래 색', name_en: 'As built', palette: null,
+  viewer: {mode: 'original', outline: 0, bg: '#16181c', lights: {key: '#ffffff', key_i: 1.6, rim: '#9fc0ff', rim_i: 0.9, sky: '#dfe8ff', ground: '#2a2420', hemi_i: 0.9}, hide: []},
+  ko: {summary: (DATA.preset ? `빌드에 쓴 작풍(${(STY[DATA.preset] || {}).name_ko || DATA.preset})의 재질 그대로` : 'glb에 저장된 재질 그대로'), shape: [], color: [], avoid: []}, language: DATA.language || ''};
+const S = id => id === 'original' ? ORIG : STY[id];
+
+// ------------------------------------------------------------ load model
+const zones = {}; let center = new THREE.Vector3(), radius = 1, model, zlo = 0, zhi = 1;
+const meshes = [];
+const loadFail = e => { window.__msg = 1; $('load').textContent = '불러오기 실패: ' + e; };
+const raw = Uint8Array.from(atob(GLB), c => c.charCodeAt(0));
+// the .glb is stored gzip-compressed (3-6x smaller); every current browser can inflate it natively
+(DATA.gz ? new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+         : Promise.resolve(raw.buffer)).then(bin => new THREE.GLTFLoader().parse(bin, '', g => {
+  model = g.scene;
+  model.rotation.x = Math.PI / 2;           // glTF is Y-up; the model was built Z-up
+  scene.add(model);
+  model.updateMatrixWorld(true);
+  // three.js strips '.' from node names; read the original names from the glTF json
+  const J = g.parser.json, A = g.parser.associations;
+  const orig = o => { const a = A.get(o); return a && a.nodes !== undefined ? J.nodes[a.nodes].name : ''; };
+  model.traverse(o => {
+    const nm = orig(o);
+    if (!nm || !nm.includes('.')) return;
+    const bits = nm.split('.'), z = bits[0], kind = bits.length >= 3 ? bits[1] : '';
+    if (!zones[z]) zones[z] = {meshes: [], objs: new Set(), on: true};
+    zones[z].objs.add(o);
+    o.userData.label = nm;
+    o.traverse(m => {
+      if (!m.isMesh) return;
+      zones[z].meshes.push(m); meshes.push(m);
+      m.userData.zone = z; m.userData.label = nm; m.userData.kind = kind;
+      m.userData.orig = m.material;
+      (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { if ('envMapIntensity' in x) x.envMapIntensity = ENV_K; });
+      // material names are hm_<role>, hm_<role>~<texture recipe>, or <role>.001 after dedup
+      m.userData.role = (m.material.name || '').replace(/^hm_/, '').replace(/~.*$/, '').replace(/\.\d+$/, '') || 'primary';
+    });
+  });
+  const box = new THREE.Box3().setFromObject(model);
+  box.getCenter(center); radius = box.getSize(new THREE.Vector3()).length() / 2;
+  grid.scale.setScalar(radius * 1.5); grid.position.set(center.x, center.y, box.min.z);   // 4 -> ~6 radii wide
+  floor.scale.setScalar(radius * 1.5); floor.position.set(center.x, center.y, box.min.z - radius * 0.002);
+  zlo = box.min.z; zhi = box.max.z;
+  for (const z in zones) {
+    const b = new THREE.Box3();
+    zones[z].meshes.forEach(m => b.expandByObject(m));
+    zones[z].dir = b.getCenter(new THREE.Vector3()).sub(center);
+    zones[z].objs.forEach(o => o.userData.base = o.position.clone());
+  }
+  const total = Object.values(zones).reduce((a, z) => a + z.objs.size, 0);
+  $('sum').textContent = `파츠 ${total}개 · 구역 ${Object.keys(zones).length}개` + (DATA.preset ? ` · 빌드 작풍: ${(STY[DATA.preset] || {}).name_ko || DATA.preset}` : '');
+  buildZoneButtons();
+  setView('iso', true);
+  applyStyle(DATA.initial && (DATA.initial === 'original' || STY[DATA.initial]) ? DATA.initial : 'original');
+  $('load').remove();
+}, loadFail)).catch(loadFail);
+
+// ------------------------------------------------------------ materials per style mode
+function gradientMap(steps) {
+  const d = new Uint8Array(steps.length * 4);
+  steps.forEach((v, i) => d.set([v, v, v, 255], i * 4));
+  const t = new THREE.DataTexture(d, steps.length, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return t;
+}
+const GRAD3 = gradientMap([90, 170, 255]), GRAD2 = gradientMap([170, 255]);
+const shared = {uLo: {value: 0}, uHi: {value: 1}, uSnap: {value: 90}, uTime: {value: 0}};
+
+function heightGradient(mat) {               // hand-painted: light from the top, darker towards the ground
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uLo = shared.uLo; sh.uniforms.uHi = shared.uHi;
+    sh.vertexShader = 'varying float vWz;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\nvWz = (modelMatrix * vec4(transformed, 1.0)).z;');
+    sh.fragmentShader = 'uniform float uLo; uniform float uHi; varying float vWz;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\ndiffuseColor.rgb *= mix(0.55, 1.18, smoothstep(uLo, uHi, vWz));');
+  };
+  return mat;
+}
+function vertexSnap(mat) {                   // PS1: vertices jump between screen-space grid points
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uSnap = shared.uSnap;
+    sh.vertexShader = 'uniform float uSnap;\n' + sh.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\nvec4 sp = gl_Position; sp.xy = floor(sp.xy / sp.w * uSnap) / uSnap * sp.w; gl_Position = sp;');
+  };
+  return mat;
+}
+function holoMat(hex, strength) {
+  return new THREE.ShaderMaterial({
+    uniforms: {uColor: {value: lin(hex)}, uK: {value: strength}, uTime: shared.uTime},
+    vertexShader: `varying vec3 vN; varying vec3 vV; varying float vWz;
+      void main(){ vec4 wp = modelMatrix * vec4(position,1.0); vWz = wp.z;
+        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz);
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform vec3 uColor; uniform float uK; uniform float uTime; varying vec3 vN; varying vec3 vV; varying float vWz;
+      void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.2);
+        float scan = 0.65 + 0.35 * step(0.5, fract(vWz * 90.0 - uTime * 0.6));
+        float a = (0.06 + f * 0.9) * scan * uK;
+        gl_FragColor = vec4(uColor * a, a); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+}
+const cache = {};
+function matFor(styleId, role) {
+  const k = styleId + '|' + role;
+  if (cache[k]) return cache[k];
+  const st = S(styleId), pal = st.palette, mode = st.viewer.mode;
+  const p = pal[role] || pal.primary;
+  const col = lin(p.color), em = p.emit ? lin(p.color) : new THREE.Color(0);
+  const emI = p.emit ? Math.min(2.5, 0.35 + p.emit * 0.35) : 0;
+  let m;
+  if (mode === 'toon' || mode === 'flatink') {
+    m = new THREE.MeshToonMaterial({color: col, gradientMap: mode === 'toon' ? GRAD3 : GRAD2, emissive: em, emissiveIntensity: emI});
+  } else if (mode === 'flat') {
+    m = new THREE.MeshStandardMaterial({color: col, metalness: 0, roughness: 0.95, flatShading: true, emissive: em, emissiveIntensity: emI});
+  } else if (mode === 'clay') {
+    m = new THREE.MeshStandardMaterial({color: col, metalness: 0, roughness: 1, emissive: em, emissiveIntensity: emI * 0.6});
+  } else if (mode === 'painted') {
+    m = heightGradient(new THREE.MeshStandardMaterial({color: col, metalness: Math.min(p.metal || 0, 0.3), roughness: Math.max(p.rough ?? 0.5, 0.6), emissive: em, emissiveIntensity: emI}));
+  } else if (mode === 'ps1') {
+    m = vertexSnap(new THREE.MeshLambertMaterial({color: col, emissive: em, emissiveIntensity: emI}));
+  } else if (mode === 'hologram') {
+    const lum = col.r * 0.3 + col.g * 0.6 + col.b * 0.1;
+    m = holoMat(p.color, 0.6 + lum * 0.9 + (p.emit || 0) * 0.15);
+  } else if (p.transmission || p.coat || p.sheen || p.sss) {
+    // physical layers from the material library: refraction + absorption, clear coat, sheen.
+    // Subsurface has no real-time equivalent here: approximated by a soft sheen in the base colour.
+    m = new THREE.MeshPhysicalMaterial({color: col, metalness: p.metal || 0, roughness: p.rough ?? 0.5,
+      emissive: em, emissiveIntensity: emI, ior: p.ior || 1.5,
+      transmission: p.transmission || 0, thickness: p.thickness || 0,
+      attenuationColor: p.absorb ? lin(p.absorb) : new THREE.Color(1, 1, 1),
+      attenuationDistance: p.absorb ? (p.absorb_dist || 0.01) : Infinity,
+      clearcoat: p.coat || 0, clearcoatRoughness: p.coat_rough || 0.05,
+      sheen: Math.max(p.sheen || 0, (p.sss || 0) * 0.25), sheenRoughness: p.sheen_rough || 0.5,
+      sheenColor: col.clone()});
+  } else {
+    m = new THREE.MeshStandardMaterial({color: col, metalness: p.metal || 0, roughness: p.rough ?? 0.5, emissive: em, emissiveIntensity: emI});
+  }
+  m.name = k;
+  if ('envMapIntensity' in m) m.envMapIntensity = ENV_K;
+  m.toneMapped = !['toon', 'flatink', 'flat', 'ps1', 'hologram'].includes(mode);
+  return cache[k] = m;
+}
+
+// ------------------------------------------------------------ outlines (inverted hull)
+const inkMat = new THREE.MeshBasicMaterial({color: 0x101014, side: THREE.BackSide});
+const inkU = {value: 0.002};
+inkMat.onBeforeCompile = sh => {
+  sh.uniforms.uInk = inkU;
+  sh.vertexShader = 'uniform float uInk;\nattribute vec3 inkN;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + inkN * uInk;');
+};
+let inked = false;
+function ensureInk() {
+  if (inked) return; inked = true;
+  meshes.forEach(m => {
+    const g = m.geometry;
+    if (!g.getAttribute('inkN')) {          // hard edges split vertices; average normals per position so the hull stays closed
+      const pos = g.getAttribute('position'), nor = g.getAttribute('normal'), acc = new Map(), keys = [];
+      for (let i = 0; i < pos.count; i++) {
+        const k = Math.round(pos.getX(i) * 1e4) + ',' + Math.round(pos.getY(i) * 1e4) + ',' + Math.round(pos.getZ(i) * 1e4);
+        keys.push(k);
+        const a = acc.get(k) || [0, 0, 0];
+        a[0] += nor.getX(i); a[1] += nor.getY(i); a[2] += nor.getZ(i); acc.set(k, a);
+      }
+      const arr = new Float32Array(pos.count * 3);
+      keys.forEach((k, i) => { const a = acc.get(k), l = Math.hypot(a[0], a[1], a[2]) || 1; arr.set([a[0] / l, a[1] / l, a[2] / l], i * 3); });
+      g.setAttribute('inkN', new THREE.BufferAttribute(arr, 3));
+    }
+    const o = new THREE.Mesh(g, inkMat); o.raycast = () => {}; o.userData.ink = true; m.add(o); m.userData.inkObj = o;
+  });
+}
+let edgesBuilt = false;
+const edgeMat = new THREE.LineBasicMaterial({color: 0x9ff3ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false});
+function ensureEdges() {
+  if (edgesBuilt) return; edgesBuilt = true;
+  meshes.forEach(m => { const l = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 35), edgeMat); l.raycast = () => {}; m.add(l); m.userData.edgeObj = l; });
+}
+
+// ------------------------------------------------------------ apply a style
+let cur = 'original', wire = false;
+function visible(m) {
+  const z = zones[m.userData.zone];
+  const st = S(cur), hide = $('hideSmall').checked ? (st.viewer.hide || []) : [];
+  return (!z || z.on) && !hide.includes(m.userData.kind);
+}
+function refreshVisibility() {
+  let n = 0;
+  meshes.forEach(m => { m.visible = visible(m); if (!m.visible && zones[m.userData.zone].on) n++; });
+  $('hideN').textContent = n ? `(${n}개 숨김)` : '';
+}
+function applyStyle(id) {
+  cur = id;
+  const st = S(id), v = st.viewer, L = v.lights;
+  // roles a style does not define (a model's own extra roles: rice, batter, bone ...) keep the
+  // material they were built with instead of falling back to grey
+  meshes.forEach(m => {
+    const pal = st.palette;
+    m.material = (id === 'original' || !pal || !pal[m.userData.role]) ? m.userData.orig : matFor(id, m.userData.role);
+  });
+  shared.uLo.value = zlo; shared.uHi.value = zhi;
+  scene.background = lin(v.bg);
+  const envK = scene.environment ? 0.6 : 1;   // the environment already adds fill light
+  hemi.color = lin(L.sky); hemi.groundColor = lin(L.ground); hemi.intensity = L.hemi_i * envK * LK;
+  key.color = lin(L.key); key.intensity = L.key_i * (scene.environment ? 0.85 : 1) * LK; rim.color = lin(L.rim); rim.intensity = L.rim_i * LK;
+  const holo = v.mode === 'hologram';
+  if (holo) ensureEdges();
+  meshes.forEach(m => { if (m.userData.edgeObj) m.userData.edgeObj.visible = holo; });
+  scene.fog = v.mode === 'ps1' ? new THREE.Fog(lin(v.bg), radius * 2.2, radius * 6) : null;
+  pixel = v.mode === 'ps1' ? 0.3 / DPR : 1; cv.classList.toggle('px', v.mode === 'ps1'); size();
+  const bgL = lin(v.bg), dark = bgL.r + bgL.g + bgL.b < 0.6;
+  grid.material.color = dark ? new THREE.Color(0x3a3f48) : new THREE.Color(0x9a958a);
+  floor.material.color = dark ? new THREE.Color(0x040506) : new THREE.Color(0x7d786e);
+  floor.material.opacity = dark ? 0.6 : 0.25;
+  grid.visible = !holo;
+  $('outline').checked = (v.outline || 0) > 0;
+  setOutline();
+  meshes.forEach(m => (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { if ('wireframe' in x) x.wireframe = wire && !holo; }));
+  refreshVisibility();
+  renderCard(id);
+  document.querySelectorAll('#styles button').forEach(b => b.classList.toggle('on', b.dataset.s === id));
+}
+function setOutline() {
+  const on = $('outline').checked && S(cur).viewer.mode !== 'hologram';
+  if (on) ensureInk();
+  inkU.value = radius * 0.0035 * Math.max(0.6, S(cur).viewer.outline || 1);
+  meshes.forEach(m => { if (m.userData.inkObj) m.userData.inkObj.visible = on; });
+}
+function esc(s) { return String(s).replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])); }
+function renderCard(id) {
+  const st = S(id), k = st.ko;
+  const li = a => a && a.length ? '<ul>' + a.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : '';
+  const sw = st.palette ? '<div class="sw">' + Object.entries(st.palette).map(([r, p]) => `<span title="${r} ${p.color}" style="background:${p.color}"></span>`).join('') + '</div>' : '';
+  $('card').innerHTML = `<h3>${esc(st.name_ko)}</h3><p class="en">${esc(st.name_en)}${id !== 'original' ? ' · <code>' + id + '</code>' : ''}</p>
+    <p class="sum">${esc(k.summary)}</p>${sw}
+    ${k.shape.length ? '<h4>파츠 모양</h4>' + li(k.shape) : ''}${k.color.length ? '<h4>채색</h4>' + li(k.color) : ''}${k.avoid.length ? '<h4>피할 것</h4>' + li(k.avoid) : ''}
+    ${st.language ? `<p class="lang">style.language: ${esc(st.language)}</p>` : ''}`;
+}
+$('styles').innerHTML = ORDER.map(id => `<button data-s="${id}">${esc(S(id).name_ko)}</button>`).join('');
+$('styles').addEventListener('click', e => { const b = e.target.closest('button'); if (b && model) applyStyle(b.dataset.s); });
+$('hideSmall').addEventListener('change', refreshVisibility);
+$('outline').addEventListener('change', setOutline);
+
+// ------------------------------------------------------------ views, spin, wire, explode, zones, hover
+const VIEWS = [["정면", "front", [0, -1, 0.05]], ["측면", "left", [1, 0, 0.05]], ["뒤", "back", [0, 1, 0.05]], ["사선", "iso", [0.8, -1, 0.45]], ["위", "top", [0.001, -0.001, 1]]];
+$('views').innerHTML = VIEWS.map(v => `<button data-v="${v[1]}">${v[0]}</button>`).join('');
+$('views').addEventListener('click', e => { const v = e.target.dataset.v; if (v && model) setView(v); });
+let tween = null;
+function setView(name, now) {
+  const d = new THREE.Vector3(...VIEWS.find(v => v[1] === name)[2]).normalize();
+  const to = center.clone().add(d.multiplyScalar(radius * (name === "top" ? 2.9 : 2.6)));
+  if (now) { cam.position.copy(to); ctl.target.copy(center); ctl.update(); return; }
+  tween = {from: cam.position.clone(), to, t: 0, tf: ctl.target.clone()};
+}
+let spin = false;
+$('spin').addEventListener('click', () => { spin = !spin; ctl.autoRotate = spin; ctl.autoRotateSpeed = 1.6; $('spin').classList.toggle('on', spin); });
+$('wire').addEventListener('click', () => {
+  wire = !wire; $('wire').classList.toggle('on', wire);
+  meshes.forEach(m => (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => { if ('wireframe' in x) x.wireframe = wire; }));
+});
+$('explode').addEventListener('input', () => {
+  const k = $('explode').value / 100 * 0.6;
+  for (const z in zones) {
+    const d = zones[z].dir.clone().multiplyScalar(k);
+    const local = new THREE.Vector3(d.x, d.z, -d.y);   // world (Z-up) -> the rotated glTF frame
+    zones[z].objs.forEach(o => o.position.copy(o.userData.base).add(local));
+  }
+});
+function buildZoneButtons() {
+  const el = $('zones');
+  const names = DATA.zone_names || {};
+  const order = Object.keys(names).filter(z => zones[z]).concat(Object.keys(zones).filter(z => !names[z]));
+  el.innerHTML = order.map(z => `<button data-z="${z}">${esc(names[z] || z)}<span class="n">${zones[z].objs.size}</span></button>`).join('');
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const z = zones[b.dataset.z]; z.on = !z.on; b.classList.toggle('off', !z.on);
+    refreshVisibility();
+  });
+}
+const ray = new THREE.Raycaster(), mp = new THREE.Vector2(), hv = $('hover');
+cv.addEventListener('pointermove', e => {
+  if (!model || e.buttons) return;
+  const r = cv.getBoundingClientRect();
+  mp.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(mp, cam);
+  const hit = ray.intersectObject(model, true).find(h => h.object.visible && h.object.isMesh && !h.object.userData.ink);
+  if (hit) { hv.style.display = 'block'; hv.textContent = `${(DATA.zone_names || {})[hit.object.userData.zone] || hit.object.userData.zone} · ${hit.object.userData.label || ''} · ${hit.object.userData.role}`; }
+  else hv.style.display = 'none';
+});
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  shared.uTime.value = clock.getElapsedTime();
+  if (tween) {
+    tween.t = Math.min(1, tween.t + 0.06);
+    const s = tween.t * tween.t * (3 - 2 * tween.t);
+    cam.position.lerpVectors(tween.from, tween.to, s);
+    ctl.target.lerpVectors(tween.tf, center, s);
+    if (tween.t >= 1) tween = null;
+  }
+  ctl.update(); R.render(scene, cam);
+}
+size(); loop();
+// screen position and radius (canvas pixels) of each part, keyed by its name's middle field:
+// used by `hm.py swatch` to compare colours with the Cycles render
+function spots() {
+  const out = {}, r = cv.getBoundingClientRect(), right = new THREE.Vector3();
+  cam.updateMatrixWorld(); right.setFromMatrixColumn(cam.matrixWorld, 0);
+  meshes.forEach(m => {
+    const key = (m.userData.label || '').split('.')[1];
+    if (!key || out[key]) return;
+    m.geometry.computeBoundingSphere();
+    const bs = m.geometry.boundingSphere.clone().applyMatrix4(m.matrixWorld);
+    const c = bs.center.clone().project(cam), e = bs.center.clone().addScaledVector(right, bs.radius).project(cam);
+    const px = v => [(v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height];
+    const pc = px(c), pe = px(e);
+    out[key] = [pc[0], pc[1], Math.hypot(pe[0] - pc[0], pe[1] - pc[1])];
+  });
+  return out;
+}
+window.__viewer = {applyStyle, setView, spots, get ready() { return !!model; }};
+}
+</script>
+</body>
+</html>

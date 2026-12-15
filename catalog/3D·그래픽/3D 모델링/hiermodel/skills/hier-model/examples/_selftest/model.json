@@ -1,0 +1,21 @@
+{
+  "name": "selftest",
+  "units": "m",
+  "part_budget": 40,
+  "seed": 1,
+  "bounds": {"min": [-0.6, -0.6, 0.0], "max": [0.6, 0.6, 1.2]},
+  "style": {"preset": "hard_surface_real", "palette": {"dust": {"color": "#8a7f70", "rough": 0.95}}, "language": ""},
+  "zones": [
+    {"id": "table", "bbox": {"min": [-0.5, -0.5, 0.0], "max": [0.5, 0.5, 0.8]}, "budget": 10,
+     "brief": "Round table: top, one leg made once and radial-copied 4x; one copy displaced (must not change the others)."},
+    {"id": "cups", "bbox": {"min": [-0.45, -0.45, 0.6], "max": [0.45, 0.45, 1.0]}, "budget": 12,
+     "rests_on": ["table"], "brief": "Cups dropped onto the table top with place_on."},
+    {"id": "lamp_L", "bbox": {"min": [0.05, -0.2, 0.75], "max": [0.45, 0.2, 1.15]}, "budget": 6,
+     "rests_on": ["table"], "brief": "A lamp on the +X side, mirrored to -X."},
+    {"id": "lamp_R", "bbox": {"min": [-0.45, -0.2, 0.75], "max": [-0.05, 0.2, 1.15]}, "mirror_of": "lamp_L"}
+  ],
+  "finish": [
+    {"id": "dust", "budget": 6, "targets": ["table", "cups"],
+     "brief": "A dusty film on the upward faces of the table top and cups."}
+  ]
+}

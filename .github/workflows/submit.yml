@@ -175,7 +175,19 @@ jobs:
         if: always() && steps.gate.outputs.ok == 'true'
         run: |
           f="$RUNNER_TEMP/claude-execution-output.json"
-          [ -f "$f" ] && jq -c '.[] | select(.type=="result") | {turns: .num_turns, denials: .permission_denials}' "$f" || echo "기록 없음"
+          if [ -f "$f" ]; then
+            {
+              echo "결과:"
+              jq -c '.[] | select(.type=="result") | {subtype, is_error, turns: .num_turns, result: ((.result // "") | tostring | .[0:800])}' "$f"
+              echo "막힌 명령:"
+              jq -r '.[] | select(.type=="result") | (.permission_denials // [])[] | "- " + .tool_name + ": " + ((.tool_input | tostring) | .[0:300])' "$f"
+              echo "마지막 메시지:"
+              jq -r '[.[] | select(.type=="assistant") | .message.content[]? | select(.type=="text") | .text] | last // "" | .[0:1200]' "$f"
+            } > "$RESULT/diag.txt" 2>&1 || true
+            cat "$RESULT/diag.txt"
+          else
+            echo "기록 없음" | tee "$RESULT/diag.txt"
+          fi
 
       - name: main에 올리고 결과 댓글 달기
         if: always() && steps.gate.outputs.ok == 'true'
@@ -192,9 +204,20 @@ jobs:
           if [ -s "$RESULT/comment.md" ] && { [ "$status" != "done" ] || [ "$pushed" = "yes" ]; }; then
             gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -F body=@"$RESULT/comment.md" > /dev/null
           else
-            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" > /dev/null -f body="자동 처리 중 문제가 생겨 이번에는 올리지 못했습니다. (상태: ${status:-없음}, 올리기: $pushed)
-          사이트 관리자가 확인할 예정입니다. 잠시 뒤 이 글에 댓글을 달면 다시 시도합니다.
-          기록: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            {
+              echo "자동 처리 중 문제가 생겨 이번에는 올리지 못했습니다. (상태: ${status:-없음}, 올리기: $pushed)"
+              echo "사이트 관리자가 확인할 예정입니다. 잠시 뒤 이 글에 댓글을 달면 다시 시도합니다."
+              echo "기록: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+              echo
+              echo "<details><summary>관리자용 진단 정보</summary>"
+              echo
+              echo '```'
+              head -c 6000 "$RESULT/diag.txt" 2>/dev/null || echo "진단 정보 없음"
+              echo
+              echo '```'
+              echo "</details>"
+            } > "$RUNNER_TEMP/fail.md"
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -F body=@"$RUNNER_TEMP/fail.md" > /dev/null
           fi
           if [ "$pushed" = "yes" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$ISSUE" -f state=closed > /dev/null

@@ -79,19 +79,25 @@ jobs:
               fi
             done || true
           # 압축 파일 풀기: .zip, .skill(스킬 패키지, zip 형식), .plugin, .tar.gz, .tgz
-          for f in "$SUB"/files/*; do
-            [ -f "$f" ] || continue
-            case "$f" in
-              *.zip|*.skill|*.plugin) d="${f%.*}" ;;
-              *.tar.gz) d="${f%.tar.gz}" ;;
-              *.tgz) d="${f%.tgz}" ;;
-              *) continue ;;
-            esac
-            mkdir -p "$d"
-            case "$f" in
-              *.tar.gz|*.tgz) tar -xzf "$f" -C "$d" --exclude='__MACOSX' --exclude='.DS_Store' ;;
-              *) unzip -q -o "$f" -d "$d" -x '__MACOSX/*' '*.DS_Store' ;;
-            esac || echo "압축 풀기 실패: $f" >> "$SUB/download_errors.txt"
+          # zip 안의 zip처럼 겹쳐 있어도 4단계까지 끝까지 풉니다. 풀린 폴더는 압축 파일과 같은 이름입니다.
+          for pass in 1 2 3 4; do
+            found=0
+            while IFS= read -r -d '' f; do
+              case "$f" in
+                *.tar.gz) d="${f%.tar.gz}" ;;
+                *.tgz) d="${f%.tgz}" ;;
+                *) d="${f%.*}" ;;
+              esac
+              [ -e "$d" ] && continue
+              found=1
+              mkdir -p "$d"
+              case "$f" in
+                *.tar.gz|*.tgz) tar -xzf "$f" -C "$d" --exclude='__MACOSX' --exclude='.DS_Store' ;;
+                *) unzip -q -o "$f" -d "$d" -x '__MACOSX/*' '*.DS_Store' ;;
+              esac || echo "압축 풀기 실패: $f" >> "$SUB/download_errors.txt"
+              echo "풀었음: ${f#$SUB/files/}"
+            done < <(find "$SUB/files" -type f \( -iname '*.zip' -o -iname '*.skill' -o -iname '*.plugin' -o -iname '*.tar.gz' -o -iname '*.tgz' \) -print0)
+            [ "$found" = 1 ] || break
           done
           # 제출 글에 적힌 GitHub 저장소 주소는 내려받기 (최대 3개, 공개 저장소만)
           grep -oE 'https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+' "$SUB/issue.md" \
@@ -125,7 +131,7 @@ jobs:
             자료 위치 (저장소 밖 폴더):
             - 제출 글 본문과 댓글: ${{ runner.temp }}/submission/issue.md  (댓글에 보완 내용이 있으면 함께 반영한다)
             - 첨부 파일: ${{ runner.temp }}/submission/files/
-              (.zip, .skill, .plugin, .tar.gz, .tgz는 같은 이름의 폴더에 이미 풀려 있다.
+              (.zip, .skill, .plugin, .tar.gz, .tgz는 같은 이름의 폴더에 이미 풀려 있다. zip 안의 zip 같은 겹친 압축도 모두 풀려 있다.
                SKILL.md, .md, .txt, .json 같은 낱개 파일은 그대로 있다. 이름 끝이 .txt로 바뀐 SKILL.md일 수도 있다.
                제출 글에 GitHub 저장소 주소가 있으면 repo-<주인>-<이름> 폴더로 내려받아 두었다. 주소에 /tree/<브랜치>/<경로>가 있으면 그 경로만 쓴다.)
             - 내려받기 실패 기록(있을 때만): ${{ runner.temp }}/submission/download_errors.txt

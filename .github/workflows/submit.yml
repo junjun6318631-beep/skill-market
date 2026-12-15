@@ -35,9 +35,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number }}
       ACTOR: ${{ github.actor }}
-      SUB: ${{ runner.temp }}/submission
-      RESULT: ${{ runner.temp }}/result
     steps:
+      - name: 임시 폴더 경로 정하기
+        run: |
+          echo "SUB=$RUNNER_TEMP/submission" >> "$GITHUB_ENV"
+          echo "RESULT=$RUNNER_TEMP/result" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v4
 
       - name: 올릴 수 있는 사람인지 확인

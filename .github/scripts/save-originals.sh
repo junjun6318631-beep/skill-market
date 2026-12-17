@@ -19,7 +19,7 @@ json=$(printf '%s\n' "${list[@]}" | jq -R . | jq -s .)
 for m in "${metas[@]}"; do
   [ -f "$m" ] || continue
   tmp=$(mktemp)
-  jq --argjson o "$json" '.originals=$o' "$m" > "$tmp" && mv "$tmp" "$m"
+  jq --argjson o "$json" '.originals=($o + ((.originals // []) - $o))' "$m" > "$tmp" && mv "$tmp" "$m"
   echo "원본 링크 추가: $m"
 done
 git add "$dest" "${metas[@]}"

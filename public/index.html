@@ -39,6 +39,17 @@ header{position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 86
 .kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--faint);border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--surface)}
 .up{white-space:nowrap;text-decoration:none;font-size:14px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:12px;padding:9px 14px;transition:transform .1s,background .15s}
 .up:hover{background:var(--accent-2)}.up:active{transform:scale(.97)}
+.up.g{display:inline-flex;align-items:center;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);padding:8px 13px}
+.up.g:hover{background:var(--soft)}
+.upd{font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:0 6px}
+.mine-form{display:flex;gap:8px;margin:14px 0 6px}
+.mine-form .search{padding-left:14px;background:var(--soft)}
+.note{font-size:13px;color:var(--muted);margin:0 0 6px}
+.mine{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.mine li{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.mine li div{flex:1;min-width:0}
+.mine li b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mine li small{color:var(--faint);font-size:12.5px}
 
 /* 레이아웃 */
 .wrap{max-width:1200px;margin:0 auto;padding:24px 20px 60px;display:grid;grid-template-columns:220px 1fr;gap:36px}
@@ -152,7 +163,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 40px;color:var(--faint);fon
   .sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--soft2);margin:10px auto 0}
   .sh-body{padding:4px 20px calc(24px + env(safe-area-inset-bottom,0px))}
 }
-@media (max-width:520px){.logo span{display:none}.up{padding:9px 11px}}
+@media (max-width:520px){.logo span{display:none}.up{padding:9px 11px}.up.g span{display:none}.up.g{padding:8px 10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -165,6 +176,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 40px;color:var(--faint);fon
     <input class="search" id="q" type="search" placeholder="스킬, 제작자, 태그 검색" autocomplete="off">
     <span class="kbd" aria-hidden="true">/</span>
   </div>
+  <a class="up g" id="upd" href="#/me" hidden aria-label="내 항목 업데이트" title="내가 올린 항목 업데이트"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg><span>업데이트</span></a>
   <a class="up" id="up" href="#" target="_blank" rel="noopener" hidden>＋ 올리기</a>
 </div></header>
 
@@ -198,13 +210,16 @@ const initials=s=>{const w=String(s).replace(/[()（）\[\]]/g," ").trim().split
 const tile=(name,key,lg)=>`<span class="tile${lg?" lg":""}" style="--h:${hue(key||name)}" aria-hidden="true">${esc(initials(name))}</span>`;
 const isNew=d=>d&&(Date.now()-new Date(d).getTime())<14*864e5;
 const byType=l=>TYPE==="all"?l:l.filter(x=>x.it.t===(TYPE==="plugin"?"플러그인":"스킬"));
-const sortRecent=l=>[...l].sort((a,b)=>(b.it.date||"").localeCompare(a.it.date||"")||a.it.n.localeCompare(b.it.n,"ko"));
+const last=it=>[it.date||"",it.up||""].sort().pop();
+const sortRecent=l=>[...l].sort((a,b)=>last(b.it).localeCompare(last(a.it))||a.it.n.localeCompare(b.it.n,"ko"));
+const badge=it=>isNew(it.date)?`<span class="new">NEW</span>`:isNew(it.up)?`<span class="upd">업데이트</span>`:"";
+const updUrl=it=>`https://github.com/${DATA.repo}/issues/new?template=update.yml&title=${encodeURIComponent("[업데이트] "+it.n)}&item=${encodeURIComponent(it.key||"")}`;
 
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),1600)}
 async function copy(text,msg="복사했어요"){try{await navigator.clipboard.writeText(text);toast(msg)}catch{toast("직접 선택해서 복사해 주세요")}}
 
 /* 주소: #/c/<카테고리> , #/i/<항목> (예전 주소 #<카테고리>도 지원) */
-function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith("/i/"))return{item:h.slice(3)};if(h.startsWith("/c/"))return{cat:h.slice(3)};return{cat:h||"root"}}
+function route(){const h=decodeURIComponent(location.hash.slice(1));if(h==="/me")return{mine:true};if(h.startsWith("/i/"))return{item:h.slice(3)};if(h.startsWith("/c/"))return{cat:h.slice(3)};return{cat:h||"root"}}
 const goCat=id=>{SUBSEL=null;location.hash=id==="root"?"":"/c/"+id};
 let CUR_CAT="root";
 
@@ -212,7 +227,7 @@ function card({it,path},showWhere){
   return `<button class="card" data-item="${esc(it.id)}">
     <div class="top">${tile(it.n,it.id)}<div class="tt"><b>${esc(it.n)}</b><div class="by">${esc(it.a)}${it.v&&it.v!=="-"?` · v${esc(it.v)}`:""}</div></div></div>
     <p>${esc(it.d)}</p>
-    <div class="foot"><span class="chip t">${esc(it.t)}</span>${isNew(it.date)?`<span class="new">NEW</span>`:""}${(it.tags||[]).slice(0,3).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
+    <div class="foot"><span class="chip t">${esc(it.t)}</span>${badge(it)}${(it.tags||[]).slice(0,3).map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>
     ${showWhere&&path.length?`<div class="where">${esc(path.map(p=>p.name).join(" › "))}</div>`:""}
   </button>`}
 function grid(list,showWhere){return list.length?`<div class="grid">${list.map(x=>card(x,showWhere)).join("")}</div>`:`<div class="empty"><b>아직 항목이 없어요</b>오른쪽 위 ＋ 올리기로 첫 항목을 올려 보세요.</div>`}
@@ -222,7 +237,7 @@ function catCard(c){return `<button class="cat" data-go="${c.id}">${tile(c.name,
 function sideTree(n,ids){return kids(n).map(c=>{const open=ids.includes(c.id);return `<button data-go="${c.id}" class="${c.id===ids.at(-1)?"on":""}"><span>${esc(c.name)}</span><span class="c">${count(c)}</span></button>${open&&kids(c).length?`<div class="kids">${sideTree(c,ids)}</div>`:""}`}).join("")}
 
 function render(){
-  const r=route();if(r.item){openItem(r.item,true);if(!$("#view").innerHTML)renderCat(CUR_CAT);return}
+  const r=route();if(r.item||r.mine){r.mine?openMine():openItem(r.item,true);if(!$("#view").innerHTML)renderCat(CUR_CAT);return}
   closeSheet(true);renderCat(r.cat);
 }
 function renderCat(catId){
@@ -259,26 +274,53 @@ function openItem(id,fromRoute){
   const fileTab=`<p class="how">${plugin?"플러그인 폴더를 zip으로 받아 직접 살펴보거나 보관할 수 있어요.":esc(it.how)}</p><div class="acts">${it.dl?`<a class="btn" href="${esc(it.dl)}" download><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>파일 내려받기 (.zip)</a>`:""}<a class="btn g" href="${esc(it.link)}" target="_blank" rel="noopener">GitHub에서 보기</a></div>`;
   const cmdTab=`<p class="how">${esc(it.how)}</p><div class="code"><span id="cmd">${esc(it.cmd)}</span><button class="btn sm cp" data-copy="cmd">복사</button></div>`;
   $("#detail").innerHTML=`
-    <div class="dh">${tile(it.n,it.id,true)}<div><h3 id="dtitle">${esc(it.n)}</h3><div class="by">${esc(it.a)} · <span class="chip t">${esc(it.t)}</span>${isNew(it.date)?` <span class="new">NEW</span>`:""}</div></div></div>
+    <div class="dh">${tile(it.n,it.id,true)}<div><h3 id="dtitle">${esc(it.n)}</h3><div class="by">${esc(it.a)} · <span class="chip t">${esc(it.t)}</span> ${badge(it)}</div></div></div>
     <p class="desc">${esc(it.d)}</p>
     ${it.p?`<div class="blk"><h4>이렇게 말해 보세요</h4><div class="code say"><span id="ex">${esc(it.p)}</span><button class="btn sm g cp" data-copy="ex">복사</button></div></div>`:""}
     <div class="blk"><h4>설치</h4>${plugin?`<div class="tabs" role="tablist"><button role="tab" class="on" data-tab="cmd" aria-selected="true">Claude Code 명령</button><button role="tab" data-tab="file" aria-selected="false">파일로 받기</button></div><div id="tabc">${cmdTab}</div>`:fileTab}</div>
     ${(it.orig||[]).length?`<div class="blk"><h4>제출된 원본 파일</h4><ul class="files">${it.orig.map(o=>`<li><span>${esc(o.name)}</span><a class="btn sm g" href="${esc(o.url)}">받기</a></li>`).join("")}</ul></div>`:""}
-    <div class="blk"><h4>정보</h4><dl class="info"><dt>제작자</dt><dd>${esc(it.a)}</dd>${it.v&&it.v!=="-"?`<dt>버전</dt><dd>${esc(it.v)}</dd>`:""}<dt>카테고리</dt><dd>${path.map(p=>`<a href="#/c/${p.id}">${esc(p.name)}</a>`).join(" › ")||"-"}</dd>${it.date?`<dt>올라온 날</dt><dd>${esc(it.date)}</dd>`:""}${(it.tags||[]).length?`<dt>태그</dt><dd>${it.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join(" ")}</dd>`:""}</dl></div>`;
+    <div class="blk"><h4>정보</h4><dl class="info"><dt>제작자</dt><dd>${esc(it.a)}</dd>${it.v&&it.v!=="-"?`<dt>버전</dt><dd>${esc(it.v)}</dd>`:""}<dt>카테고리</dt><dd>${path.map(p=>`<a href="#/c/${p.id}">${esc(p.name)}</a>`).join(" › ")||"-"}</dd>${it.gh?`<dt>GitHub</dt><dd><a href="https://github.com/${encodeURIComponent(it.gh)}" target="_blank" rel="noopener">@${esc(it.gh)}</a></dd>`:""}${it.date?`<dt>올라온 날</dt><dd>${esc(it.date)}</dd>`:""}${it.up?`<dt>업데이트</dt><dd>${esc(it.up)}</dd>`:""}${(it.tags||[]).length?`<dt>태그</dt><dd>${it.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join(" ")}</dd>`:""}</dl></div>
+    ${DATA.repo?`<div class="blk"><h4>올린 사람이라면</h4><p class="note">새 버전으로 바꾸려면 이 항목을 올린 GitHub 계정으로 업데이트를 신청하세요.</p><a class="btn g" href="${esc(updUrl(it))}" target="_blank" rel="noopener">이 항목 업데이트하기</a></div>`:""}`;
   $("#detail").onclick=e=>{
     const c=e.target.closest("[data-copy]");if(c){copy($("#"+c.dataset.copy).textContent);return}
     const t=e.target.closest("[data-tab]");if(t){$("#detail").querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-selected",b===t)});$("#tabc").innerHTML=t.dataset.tab==="cmd"?cmdTab:fileTab}
   };
-  $("#share").onclick=()=>copy(location.href,"링크를 복사했어요");
+  $("#share").hidden=false;$("#share").onclick=()=>copy(location.href,"링크를 복사했어요");
   if(!$("#sheet").classList.contains("show"))LAST_FOCUS=document.activeElement;
   $("#ov").classList.add("show");$("#sheet").classList.add("show");$("#sheet").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
   $("#detail").scrollTop=0;setTimeout(()=>$("#close").focus(),50);
   document.title=`${it.n} · ${DATA.site}`;
 }
+function showSheet(title){
+  if(!$("#sheet").classList.contains("show"))LAST_FOCUS=document.activeElement;
+  $("#ov").classList.add("show");$("#sheet").classList.add("show");$("#sheet").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
+  $("#detail").scrollTop=0;setTimeout(()=>$("#close").focus(),50);document.title=`${title} · ${DATA.site}`;
+}
+/* 내가 올린 항목 업데이트: GitHub 아이디로 내 항목을 찾아 업데이트 양식을 엽니다.
+   실제로 업데이트할 수 있는지는 GitHub에서 그 계정으로 로그인해 제출할 때 확인합니다. */
+function openMine(){
+  let id="";try{id=localStorage.getItem("ghid")||""}catch{}
+  const list=()=>{
+    const q=id.trim().replace(/^@/,"").toLowerCase();if(!q)return"";
+    const mine=itemsDeep(DATA.tree).filter(x=>(x.it.gh||"").toLowerCase()===q);
+    if(!mine.length)return`<div class="empty" style="margin-top:14px"><b>@${esc(q)} 계정으로 올린 항목이 없어요</b>처음 올릴 때 쓴 GitHub 아이디인지 확인해 주세요.</div>`;
+    return`<ul class="mine">${sortRecent(mine).map(({it})=>`<li>${tile(it.n,it.id)}<div><b>${esc(it.n)}</b><small>${esc(it.t)}${it.v&&it.v!=="-"?` · v${esc(it.v)}`:""} · ${esc(it.up?"업데이트 "+it.up:"올림 "+(it.date||"-"))}</small></div><a class="btn sm" href="${esc(updUrl(it))}" target="_blank" rel="noopener">업데이트</a></li>`).join("")}</ul>`;
+  };
+  $("#detail").innerHTML=`<h3 id="dtitle" style="margin:0 0 6px;font-size:22px;letter-spacing:-.03em">내가 올린 항목 업데이트</h3>
+    <p class="note">처음 올릴 때 쓴 <b>GitHub 아이디</b>를 적으면 그 계정으로 올린 항목이 나와요. 고른 항목의 업데이트 양식이 GitHub에서 열리고, 새 파일을 첨부해 제출하면 Claude가 검토해서 바꿔 줘요.</p>
+    <form class="mine-form" id="mineForm"><label class="sr" for="ghid">GitHub 아이디</label><input class="search" id="ghid" placeholder="GitHub 아이디" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(id)}"><button class="btn" type="submit">찾기</button></form>
+    <p class="note">업데이트는 그 GitHub 계정으로 로그인한 상태에서 제출해야 처리돼요. 다른 사람이 올린 항목은 업데이트할 수 없어요.</p>
+    <div id="mineList">${list()}</div>`;
+  $("#mineForm").onsubmit=e=>{e.preventDefault();id=$("#ghid").value.trim().replace(/^@/,"");try{localStorage.setItem("ghid",id)}catch{}$("#mineList").innerHTML=list()};
+  $("#detail").onclick=null;
+  $("#share").hidden=true;
+  showSheet("내 항목 업데이트");
+  if(!id)setTimeout(()=>$("#ghid").focus(),60);
+}
 function closeSheet(silent){
   if(!$("#sheet").classList.contains("show"))return;
   $("#ov").classList.remove("show");$("#sheet").classList.remove("show");$("#sheet").setAttribute("aria-hidden","true");document.body.style.overflow="";document.title=DATA.site;
-  if(!silent&&route().item)location.hash=CUR_CAT==="root"?"":"/c/"+CUR_CAT;
+  if(!silent&&(route().item||route().mine))location.hash=CUR_CAT==="root"?"":"/c/"+CUR_CAT;
   if(LAST_FOCUS&&LAST_FOCUS.focus)LAST_FOCUS.focus();
 }
 
@@ -299,7 +341,7 @@ window.addEventListener("hashchange",render);
 
 fetch("catalog.json").then(r=>r.json()).then(d=>{
   DATA=d;$("#sitename").textContent=d.site;document.title=d.site;
-  if(d.repo){$("#up").href=`https://github.com/${d.repo}/issues/new?template=submit.yml`;$("#up").hidden=false;
+  if(d.repo){$("#up").href=`https://github.com/${d.repo}/issues/new?template=submit.yml`;$("#up").hidden=false;$("#upd").hidden=false;
     $("#foot").innerHTML=`${esc(d.site)} · 항목은 <a href="https://github.com/${esc(d.repo)}" target="_blank" rel="noopener">GitHub 저장소</a>에 공개되어 있어요. 설치하기 전에 내용을 한 번 살펴보세요.`}
   const old=location.hash.slice(1);if(old&&!old.startsWith("/")&&findCat(old))history.replaceState(null,"","#/c/"+old);
   render();

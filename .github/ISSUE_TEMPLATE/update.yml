@@ -1,0 +1,48 @@
+name: 내 스킬·플러그인 업데이트
+description: 내가 올린 스킬이나 플러그인을 새 버전으로 바꿉니다. 처음 올린 GitHub 계정으로만 업데이트할 수 있습니다.
+title: "[업데이트] "
+labels: ["업데이트"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        사이트의 **업데이트** 버튼에서 항목을 고르고 오셨다면 **업데이트할 항목** 칸은 이미 채워져 있습니다.
+        새 파일을 **파일 첨부** 칸에 끌어다 놓고 맨 아래 **Create**를 누르면 됩니다.
+        몇 분 안에 Claude가 검토해서 사이트의 항목을 새 버전으로 바꾸고, 바뀐 점을 이 글에 댓글로 알려 드립니다.
+        - 처음 그 항목을 올린 GitHub 계정만 업데이트할 수 있습니다. 다른 계정이면 처리하지 않습니다.
+        - 받는 파일: .md, .zip, .txt, .json, .tar.gz / .tgz. **.skill 파일**은 이름 끝을 `.zip`으로 바꿔서 올려 주세요.
+        - 항목 전체를 바꾸려면 폴더 전체를 zip으로 올려 주세요. 파일 하나만 고쳤다면 그 파일만 올려도 됩니다.
+        - 카테고리와 항목 이름은 그대로 유지됩니다.
+  - type: input
+    id: item
+    attributes:
+      label: 업데이트할 항목
+      description: 사이트에서 고르고 오면 자동으로 채워집니다. 직접 적을 때는 항목 폴더 경로를 적어 주세요. (예 catalog/개발/작업 분배/kjh-lyj)
+      placeholder: catalog/카테고리/항목이름
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 새 버전 (선택)
+      description: 비워 두면 Claude가 정합니다. 플러그인은 버전이 올라가야 설치한 사람이 새 버전을 받을 수 있습니다.
+      placeholder: 예 1.5.0
+  - type: textarea
+    id: changes
+    attributes:
+      label: 바뀐 점
+      description: 무엇을 고치거나 추가했는지 짧게 적어 주세요. 사이트를 쓰는 사람에게 안내할 때 씁니다.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: 파일 첨부
+      description: 새 버전 파일(zip 또는 바뀐 파일)을 여기로 끌어다 놓으세요. GitHub 저장소 주소를 붙여 넣어도 됩니다.
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: Claude에게 전할 말 (선택)
+      description: 설명이나 태그를 바꾸고 싶으면 여기에 적어 주세요.

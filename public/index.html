@@ -248,7 +248,8 @@ async function finishLogin(){
     if(!r.ok||!u.login)throw 0;
     USER={login:u.login,name:u.name||"",avatar:u.avatar||""};
     try{localStorage.setItem("ghuser",JSON.stringify(USER));localStorage.setItem("ghid",u.login)}catch{}
-    toast(`@${u.login} 계정으로 로그인했어요`);
+    let after="";try{after=sessionStorage.getItem("ghafter")||"";sessionStorage.removeItem("ghafter")}catch{}
+    toast(after==="up"?"로그인했어요. 이제 ＋ 올리기를 누르면 양식이 열려요":`@${u.login} 계정으로 로그인했어요`);
   }catch{toast("로그인하지 못했어요. 잠시 뒤 다시 해 주세요")}
 }
 function logout(){USER=null;try{localStorage.removeItem("ghuser")}catch{}renderWho();toast("로그아웃했어요");render()}
@@ -395,6 +396,13 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#home")){$("#q").value="";goCat("root");render()}
 });
 $("#login").onclick=startLogin;
+/* 올리기는 사이트에서 로그인한 사람만. 로그인 서버(loginApi)가 아직 없으면 예전처럼 바로 열립니다.
+   GitHub 이슈 양식으로 직접 올리는 길은 그대로 열려 있고, 실제 권한은 워크플로가 submitters.txt로 확인합니다. */
+$("#up").addEventListener("click",e=>{
+  if(!api()||USER)return;
+  e.preventDefault();try{sessionStorage.setItem("ghafter","up")}catch{}
+  toast("올리려면 먼저 GitHub로 로그인해 주세요");setTimeout(startLogin,700);
+});
 $("#ov").onclick=()=>closeSheet();$("#close").onclick=()=>closeSheet();
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){if($("#sheet").classList.contains("show"))closeSheet();else if(document.activeElement===$("#q")){$("#q").value="";renderCat(CUR_CAT);$("#q").blur()}}

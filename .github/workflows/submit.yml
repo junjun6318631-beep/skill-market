@@ -285,6 +285,7 @@ jobs:
                 # 항목의 핵심 파일이 사라졌으면 올리지 않음 (항목이 지워지는 것을 막음)
                 echo "업데이트 후 SKILL.md / plugin.json 이 없어 중단" | tee -a "$RESULT/diag.txt"
                 rm -rf "$keep"; keep=""; status=failed
+                rm -f "$RESULT/comment.md"  # Claude가 쓴 "완료" 댓글 대신 실패 안내가 달리게
               fi
               git checkout -q -- catalog; git clean -fdq catalog
               if [ -n "$keep" ]; then

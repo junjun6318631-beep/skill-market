@@ -1,0 +1,8 @@
+# 스킬 서랍 로그인 도우미. .github/workflows/login-worker.yml 이 배포합니다.
+name = "skill-market-login"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+SITE_URL = "https://junjun6318631-beep.github.io/skill-market/"

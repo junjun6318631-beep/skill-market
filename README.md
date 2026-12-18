@@ -1,6 +1,6 @@
 # 스킬 서랍
 
-폴더 구조 그대로 카테고리 트리가 되는 Claude 스킬·플러그인 카탈로그입니다. DB·로그인 없이 정적 사이트로 동작합니다.
+폴더 구조 그대로 카테고리 트리가 되는 Claude 스킬·플러그인 카탈로그입니다. DB 없이 정적 사이트로 동작합니다. GitHub 로그인은 `login-worker/`(Cloudflare Worker) 한 곳만 서버를 씁니다.
 
 ## 항목 추가하는 법
 - `catalog/` 아래에 폴더를 만들면 카테고리, 그 안에 `SKILL.md`(스킬) 또는 `.claude-plugin/plugin.json`(플러그인)이 있는 폴더는 항목이 됩니다.

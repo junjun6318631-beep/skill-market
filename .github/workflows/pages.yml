@@ -1,5 +1,5 @@
 # 사이트를 GitHub Pages에 배포합니다. (주소: https://junjun6318631-beep.github.io/skill-market/)
-# main에 push할 때, 그리고 "스킬 올리기 처리"·"원본 파일 보관" 워크플로가 끝났을 때 다시 만듭니다.
+# main에 push할 때, 그리고 "스킬 올리기 처리"·"원본 파일 보관"·"로그인 서버 배포 (Cloudflare)" 워크플로가 끝났을 때 다시 만듭니다.
 # (워크플로가 GITHUB_TOKEN으로 main에 올린 변경은 push 이벤트를 만들지 않아서 workflow_run으로 따로 받습니다.)
 # 처음 한 번은 저장소 Settings → Pages → Source를 "GitHub Actions"로 바꿔야 합니다.
 name: 사이트 배포 (GitHub Pages)
@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["스킬 올리기 처리", "원본 파일 보관"]
+    workflows: ["스킬 올리기 처리", "원본 파일 보관", "로그인 서버 배포 (Cloudflare)"]
     types: [completed]
   workflow_dispatch:
 

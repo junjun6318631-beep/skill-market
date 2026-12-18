@@ -40,6 +40,13 @@
 - 같은 워크플로(`submit.yml`)가 처리합니다. 제출(또는 댓글)한 GitHub 계정이 그 항목 `meta.json`의 `owner`이거나 저장소 주인일 때만 진행합니다. 사이트에서 아이디를 적는 건 목록을 보여 주는 용도이고, 실제 본인 확인은 GitHub 로그인으로 합니다.
 - 업데이트는 고른 항목 폴더만 바꿉니다(카테고리·폴더 이름 유지, 다른 곳 변경은 되돌림). 플러그인 버전이 그대로면 마지막 자리를 1 올립니다. 원본 파일은 `originals/issue-<번호>/`에 추가로 보관됩니다.
 
+## GitHub 로그인
+- 사이트 오른쪽 위 **로그인** 버튼으로 GitHub 계정 로그인을 합니다. 로그인하면 위쪽에 `@아이디`가 보이고, 누르면 그 계정으로 올린 항목과 업데이트 버튼, 로그아웃이 나옵니다. 항목 상세의 업데이트 안내는 올린 사람(또는 저장소 주인)에게만 보입니다.
+- 로그인은 화면 편의용입니다. 실제로 올리기·업데이트할 수 있는지는 지금처럼 GitHub 이슈를 낸 계정으로 워크플로가 확인합니다. 사이트는 GitHub 아이디·이름·사진만 받아 그 브라우저에 기억하고, 권한(scope)은 요청하지 않습니다.
+- GitHub의 코드→토큰 교환에는 비밀값이 필요해서 `login-worker/`(Cloudflare Worker, 무료)가 그 단계만 맡습니다. 토큰은 사용자 정보를 읽은 뒤 바로 폐기합니다.
+- 배포: `.github/workflows/login-worker.yml` ("로그인 서버 배포 (Cloudflare)"). 저장소 Secrets에 `GH_OAUTH_CLIENT_ID`, `GH_OAUTH_CLIENT_SECRET`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`가 있어야 하고, 배포가 끝나면 Worker 주소를 `catalog.config.json`의 `loginApi`에 적어 main에 올립니다. `loginApi`가 비어 있으면 로그인 버튼이 나오지 않습니다.
+- GitHub OAuth App의 Authorization callback URL은 사이트 주소(`https://junjun6318631-beep.github.io/skill-market/`)와 같아야 합니다. 사이트 주소가 바뀌면 `login-worker/wrangler.toml`의 `SITE_URL`과 OAuth App 설정을 같이 바꿉니다.
+
 ## 주의
 - 점(`.`)으로 시작하는 폴더(`.claude-plugin`)는 GitHub 웹의 드래그 업로드에서 빠지므로, 웹에서 올릴 일이 있다면 "Create new file"로 직접 만들게 안내합니다. git으로 push하면 문제없습니다.
 - 비밀번호, 토큰, API 키 같은 민감한 내용은 저장소에 넣지 않습니다.

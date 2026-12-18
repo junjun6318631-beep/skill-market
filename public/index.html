@@ -42,6 +42,13 @@ header{position:sticky;top:0;z-index:9;background:color-mix(in srgb,var(--bg) 86
 .up.g{display:inline-flex;align-items:center;gap:6px;background:var(--surface);color:var(--text);border:1px solid var(--line);padding:8px 13px}
 .up.g:hover{background:var(--soft)}
 .upd{font-size:11px;font-weight:800;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:0 6px}
+.up.me{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 6px}
+.av{width:24px;height:24px;border-radius:50%;background:var(--soft2);flex:none;object-fit:cover}
+.av.lg{width:40px;height:40px}
+.acct{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0 4px}
+.acct div{flex:1;min-width:0}
+.acct b{display:block}
+.acct small{color:var(--faint);font-size:12.5px}
 .mine-form{display:flex;gap:8px;margin:14px 0 6px}
 .mine-form .search{padding-left:14px;background:var(--soft)}
 .note{font-size:13px;color:var(--muted);margin:0 0 6px}
@@ -163,7 +170,7 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 40px;color:var(--faint);fon
   .sheet::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--soft2);margin:10px auto 0}
   .sh-body{padding:4px 20px calc(24px + env(safe-area-inset-bottom,0px))}
 }
-@media (max-width:520px){.logo span{display:none}.up{padding:9px 11px}.up.g span{display:none}.up.g{padding:8px 10px}}
+@media (max-width:520px){.logo span{display:none}.up{padding:9px 11px}.up.g span{display:none}.up.g{padding:8px 10px}.up.me{padding:5px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -176,6 +183,8 @@ footer{max-width:1200px;margin:0 auto;padding:0 20px 40px;color:var(--faint);fon
     <input class="search" id="q" type="search" placeholder="스킬, 제작자, 태그 검색" autocomplete="off">
     <span class="kbd" aria-hidden="true">/</span>
   </div>
+  <a class="up g me" id="me" href="#/me" hidden title="내가 올린 항목"></a>
+  <button class="up g" id="login" hidden title="GitHub 계정으로 로그인"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>로그인</span></button>
   <a class="up g" id="upd" href="#/me" hidden aria-label="내 항목 업데이트" title="내가 올린 항목 업데이트"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></svg><span>업데이트</span></a>
   <a class="up" id="up" href="#" target="_blank" rel="noopener" hidden>＋ 올리기</a>
 </div></header>
@@ -213,6 +222,40 @@ const byType=l=>TYPE==="all"?l:l.filter(x=>x.it.t===(TYPE==="plugin"?"플러그�
 const last=it=>[it.date||"",it.up||""].sort().pop();
 const sortRecent=l=>[...l].sort((a,b)=>last(b.it).localeCompare(last(a.it))||a.it.n.localeCompare(b.it.n,"ko"));
 const badge=it=>isNew(it.date)?`<span class="new">NEW</span>`:isNew(it.up)?`<span class="upd">업데이트</span>`:"";
+/* GitHub 로그인: login-worker(Cloudflare)가 GitHub 코드 교환만 맡고, 사이트는 아이디·이름·사진만 받아 이 브라우저에 기억합니다.
+   로그인은 화면 편의용입니다(내 항목 바로 보기 등). 실제로 올리기·업데이트할 수 있는지는 GitHub 이슈를 낼 때 GitHub 계정으로 다시 확인합니다. */
+let USER=null;try{USER=JSON.parse(localStorage.getItem("ghuser")||"null")}catch{}
+const api=()=>String(DATA.login||"").replace(/\/+$/,"");
+const repoOwner=()=>String(DATA.repo||"").split("/")[0].toLowerCase();
+const mineOf=login=>{const q=String(login||"").toLowerCase();return q?itemsDeep(DATA.tree).filter(x=>(x.it.gh||"").toLowerCase()===q):[]};
+const avatar=(u,lg)=>/^https:\/\//.test(u&&u.avatar||"")?`<img class="av${lg?" lg":""}" src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer">`:`<span class="av${lg?" lg":""}"></span>`;
+function startLogin(){
+  if(!api())return;
+  const st=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");
+  try{sessionStorage.setItem("ghstate",st);sessionStorage.setItem("ghback",location.hash)}catch{}
+  location.href=`${api()}/login?state=${st}`;
+}
+async function finishLogin(){
+  const p=new URLSearchParams(location.search),code=p.get("code"),err=p.get("error");
+  if(!code&&!err)return;
+  let want="",back="";try{want=sessionStorage.getItem("ghstate")||"";back=sessionStorage.getItem("ghback")||"";sessionStorage.removeItem("ghstate");sessionStorage.removeItem("ghback")}catch{}
+  history.replaceState(null,"",location.pathname+back);
+  if(err){toast("로그인을 취소했어요");return}
+  if(!want||p.get("state")!==want||!api()){toast("로그인을 처음부터 다시 해 주세요");return}
+  try{
+    const r=await fetch(`${api()}/session`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code})}),u=await r.json();
+    if(!r.ok||!u.login)throw 0;
+    USER={login:u.login,name:u.name||"",avatar:u.avatar||""};
+    try{localStorage.setItem("ghuser",JSON.stringify(USER));localStorage.setItem("ghid",u.login)}catch{}
+    toast(`@${u.login} 계정으로 로그인했어요`);
+  }catch{toast("로그인하지 못했어요. 잠시 뒤 다시 해 주세요")}
+}
+function logout(){USER=null;try{localStorage.removeItem("ghuser")}catch{}renderWho();toast("로그아웃했어요");render()}
+function renderWho(){
+  const on=!!(api()&&USER);
+  $("#login").hidden=!api()||on;$("#me").hidden=!on;$("#upd").hidden=on||!DATA.repo;
+  $("#me").innerHTML=on?`${avatar(USER)}<span>@${esc(USER.login)}</span>`:"";
+}
 const updUrl=it=>`https://github.com/${DATA.repo}/issues/new?template=update.yml&title=${encodeURIComponent("[업데이트] "+it.n)}&item=${encodeURIComponent(it.key||"")}`;
 
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),1600)}
@@ -280,7 +323,7 @@ function openItem(id,fromRoute){
     <div class="blk"><h4>설치</h4>${plugin?`<div class="tabs" role="tablist"><button role="tab" class="on" data-tab="cmd" aria-selected="true">Claude Code 명령</button><button role="tab" data-tab="file" aria-selected="false">파일로 받기</button></div><div id="tabc">${cmdTab}</div>`:fileTab}</div>
     ${(it.orig||[]).length?`<div class="blk"><h4>제출된 원본 파일</h4><ul class="files">${it.orig.map(o=>`<li><span>${esc(o.name)}</span><a class="btn sm g" href="${esc(o.url)}">받기</a></li>`).join("")}</ul></div>`:""}
     <div class="blk"><h4>정보</h4><dl class="info"><dt>제작자</dt><dd>${esc(it.a)}</dd>${it.v&&it.v!=="-"?`<dt>버전</dt><dd>${esc(it.v)}</dd>`:""}<dt>카테고리</dt><dd>${path.map(p=>`<a href="#/c/${p.id}">${esc(p.name)}</a>`).join(" › ")||"-"}</dd>${it.gh?`<dt>GitHub</dt><dd><a href="https://github.com/${encodeURIComponent(it.gh)}" target="_blank" rel="noopener">@${esc(it.gh)}</a></dd>`:""}${it.date?`<dt>올라온 날</dt><dd>${esc(it.date)}</dd>`:""}${it.up?`<dt>업데이트</dt><dd>${esc(it.up)}</dd>`:""}${(it.tags||[]).length?`<dt>태그</dt><dd>${it.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join(" ")}</dd>`:""}</dl></div>
-    ${DATA.repo?`<div class="blk"><h4>올린 사람이라면</h4><p class="note">새 버전으로 바꾸려면 이 항목을 올린 GitHub 계정으로 업데이트를 신청하세요.</p><a class="btn g" href="${esc(updUrl(it))}" target="_blank" rel="noopener">이 항목 업데이트하기</a></div>`:""}`;
+    ${ownerBlock(it)}`;
   $("#detail").onclick=e=>{
     const c=e.target.closest("[data-copy]");if(c){copy($("#"+c.dataset.copy).textContent);return}
     const t=e.target.closest("[data-tab]");if(t){$("#detail").querySelectorAll("[data-tab]").forEach(b=>{b.classList.toggle("on",b===t);b.setAttribute("aria-selected",b===t)});$("#tabc").innerHTML=t.dataset.tab==="cmd"?cmdTab:fileTab}
@@ -291,6 +334,15 @@ function openItem(id,fromRoute){
   $("#detail").scrollTop=0;setTimeout(()=>$("#close").focus(),50);
   document.title=`${it.n} · ${DATA.site}`;
 }
+function ownerBlock(it){
+  if(!DATA.repo)return"";
+  const btn=`<a class="btn g" href="${esc(updUrl(it))}" target="_blank" rel="noopener">이 항목 업데이트하기</a>`;
+  if(!USER||!api())return`<div class="blk"><h4>올린 사람이라면</h4><p class="note">새 버전으로 바꾸려면 이 항목을 올린 GitHub 계정으로 업데이트를 신청하세요.</p>${btn}</div>`;
+  const me=USER.login.toLowerCase();
+  if((it.gh||"").toLowerCase()===me)return`<div class="blk"><h4>내가 올린 항목</h4><p class="note">새 파일을 첨부해 업데이트를 신청하면 Claude가 검토해서 바꿔 줘요.</p>${btn.replace('btn g','btn')}</div>`;
+  if(me===repoOwner())return`<div class="blk"><h4>관리자</h4><p class="note">저장소 주인이라 이 항목도 업데이트할 수 있어요.</p>${btn}</div>`;
+  return"";
+}
 function showSheet(title){
   if(!$("#sheet").classList.contains("show"))LAST_FOCUS=document.activeElement;
   $("#ov").classList.add("show");$("#sheet").classList.add("show");$("#sheet").setAttribute("aria-hidden","false");document.body.style.overflow="hidden";
@@ -299,6 +351,15 @@ function showSheet(title){
 /* 내가 올린 항목 업데이트: GitHub 아이디로 내 항목을 찾아 업데이트 양식을 엽니다.
    실제로 업데이트할 수 있는지는 GitHub에서 그 계정으로 로그인해 제출할 때 확인합니다. */
 function openMine(){
+  if(USER&&api()){
+    const mine=mineOf(USER.login);
+    $("#detail").innerHTML=`<h3 id="dtitle" style="margin:0 0 6px;font-size:22px;letter-spacing:-.03em">내가 올린 항목</h3>
+      <div class="acct">${avatar(USER,true)}<div><b>${esc(USER.name||USER.login)}</b><small>@${esc(USER.login)} 계정으로 로그인했어요</small></div><button class="btn sm g" id="logout">로그아웃</button></div>
+      ${mine.length?`<p class="note">고른 항목의 업데이트 양식이 GitHub에서 열려요. 새 파일을 첨부해 제출하면 Claude가 검토해서 바꿔 줘요.</p><ul class="mine">${sortRecent(mine).map(({it})=>`<li>${tile(it.n,it.id)}<div><b>${esc(it.n)}</b><small>${esc(it.t)}${it.v&&it.v!=="-"?` · v${esc(it.v)}`:""} · ${esc(it.up?"업데이트 "+it.up:"올림 "+(it.date||"-"))}</small></div><a class="btn sm" href="${esc(updUrl(it))}" target="_blank" rel="noopener">업데이트</a></li>`).join("")}</ul>`
+        :`<div class="empty" style="margin-top:14px"><b>아직 이 계정으로 올린 항목이 없어요</b>오른쪽 위 ＋ 올리기로 첫 항목을 올려 보세요.</div>`}`;
+    $("#detail").onclick=e=>{if(e.target.closest("#logout"))logout()};
+    $("#share").hidden=true;showSheet("내 항목");return;
+  }
   let id="";try{id=localStorage.getItem("ghid")||""}catch{}
   const list=()=>{
     const q=id.trim().replace(/^@/,"").toLowerCase();if(!q)return"";
@@ -308,11 +369,12 @@ function openMine(){
   };
   $("#detail").innerHTML=`<h3 id="dtitle" style="margin:0 0 6px;font-size:22px;letter-spacing:-.03em">내가 올린 항목 업데이트</h3>
     <p class="note">처음 올릴 때 쓴 <b>GitHub 아이디</b>를 적으면 그 계정으로 올린 항목이 나와요. 고른 항목의 업데이트 양식이 GitHub에서 열리고, 새 파일을 첨부해 제출하면 Claude가 검토해서 바꿔 줘요.</p>
+    ${api()?`<div class="acts" style="margin:12px 0 4px"><button class="btn" id="loginIn">GitHub로 로그인하고 바로 보기</button></div><p class="note">또는 아이디를 직접 적어도 돼요.</p>`:""}
     <form class="mine-form" id="mineForm"><label class="sr" for="ghid">GitHub 아이디</label><input class="search" id="ghid" placeholder="GitHub 아이디" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(id)}"><button class="btn" type="submit">찾기</button></form>
     <p class="note">업데이트는 그 GitHub 계정으로 로그인한 상태에서 제출해야 처리돼요. 다른 사람이 올린 항목은 업데이트할 수 없어요.</p>
     <div id="mineList">${list()}</div>`;
   $("#mineForm").onsubmit=e=>{e.preventDefault();id=$("#ghid").value.trim().replace(/^@/,"");try{localStorage.setItem("ghid",id)}catch{}$("#mineList").innerHTML=list()};
-  $("#detail").onclick=null;
+  $("#detail").onclick=e=>{if(e.target.closest("#loginIn"))startLogin()};
   $("#share").hidden=true;
   showSheet("내 항목 업데이트");
   if(!id)setTimeout(()=>$("#ghid").focus(),60);
@@ -331,6 +393,7 @@ document.addEventListener("click",e=>{
   const sb=e.target.closest("[data-sub]");if(sb){SUBSEL=sb.dataset.sub||null;renderCat(CUR_CAT);return}
   if(e.target.closest("#home")){$("#q").value="";goCat("root");render()}
 });
+$("#login").onclick=startLogin;
 $("#ov").onclick=()=>closeSheet();$("#close").onclick=()=>closeSheet();
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){if($("#sheet").classList.contains("show"))closeSheet();else if(document.activeElement===$("#q")){$("#q").value="";renderCat(CUR_CAT);$("#q").blur()}}
@@ -339,9 +402,10 @@ document.addEventListener("keydown",e=>{
 $("#q").addEventListener("input",()=>renderCat(CUR_CAT));
 window.addEventListener("hashchange",render);
 
-fetch("catalog.json").then(r=>r.json()).then(d=>{
+fetch("catalog.json").then(r=>r.json()).then(async d=>{
   DATA=d;$("#sitename").textContent=d.site;document.title=d.site;
-  if(d.repo){$("#up").href=`https://github.com/${d.repo}/issues/new?template=submit.yml`;$("#up").hidden=false;$("#upd").hidden=false;
+  await finishLogin();renderWho();
+  if(d.repo){$("#up").href=`https://github.com/${d.repo}/issues/new?template=submit.yml`;$("#up").hidden=false;
     $("#foot").innerHTML=`${esc(d.site)} · 항목은 <a href="https://github.com/${esc(d.repo)}" target="_blank" rel="noopener">GitHub 저장소</a>에 공개되어 있어요. 설치하기 전에 내용을 한 번 살펴보세요.`}
   const old=location.hash.slice(1);if(old&&!old.startsWith("/")&&findCat(old))history.replaceState(null,"","#/c/"+old);
   render();

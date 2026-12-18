@@ -1,0 +1,44 @@
+# 사이트를 GitHub Pages에 배포합니다. (주소: https://junjun6318631-beep.github.io/skill-market/)
+# main에 push할 때, 그리고 "스킬 올리기 처리"·"원본 파일 보관" 워크플로가 끝났을 때 다시 만듭니다.
+# (워크플로가 GITHUB_TOKEN으로 main에 올린 변경은 push 이벤트를 만들지 않아서 workflow_run으로 따로 받습니다.)
+# 처음 한 번은 저장소 Settings → Pages → Source를 "GitHub Actions"로 바꿔야 합니다.
+name: 사이트 배포 (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["스킬 올리기 처리", "원본 파일 보관"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0   # 항목이 올라온 날짜를 git 기록에서 읽습니다
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - id: deployment
+        uses: actions/deploy-pages@v4

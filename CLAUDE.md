@@ -1,12 +1,12 @@
 # 스킬 서랍 (skill-market) 작업 안내
 
-이 저장소는 Claude 스킬·플러그인 카탈로그 사이트입니다. GitHub 저장소가 원본이고, `main` 브랜치에 반영되면 Netlify가 자동으로 다시 빌드해 사이트에 반영합니다. 사용자는 비개발자이므로 한국어로 쉽게 설명하세요.
+이 저장소는 Claude 스킬·플러그인 카탈로그 사이트입니다. GitHub 저장소가 원본이고, `main` 브랜치에 반영되면 GitHub Pages 배포 워크플로가 자동으로 다시 빌드해 사이트에 반영합니다. 사용자는 비개발자이므로 한국어로 쉽게 설명하세요.
 
 ## 기본 값
 - 저장소: `junjun6318631-beep/skill-market` (브랜치 `main`)
 - 마켓플레이스 이름: `skill-market` (설치 명령: `/plugin install 이름@skill-market`)
 - 설정 파일: `catalog.config.json` (siteName, repo, branch, marketplace, owner)
-- 사이트 주소: https://skill-drawer.netlify.app (Netlify 프로젝트 `skill-drawer`, `main`에 push하면 자동 배포)
+- 사이트 주소: https://junjun6318631-beep.github.io/skill-market/ (GitHub Pages. `main`이 바뀌면 `.github/workflows/pages.yml`이 자동으로 다시 만듭니다. 예전 주소 https://skill-drawer.netlify.app 은 Netlify 무료 크레딧 소진으로 2026-12-18부터 배포가 멈춰 있습니다.)
 
 ## 폴더 구조와 규칙
 - `catalog/` 아래 폴더 = 카테고리. 한글 폴더 이름과 공백을 써도 됩니다.
@@ -23,7 +23,7 @@
    - `.claude-plugin/marketplace.json`
 3. 위 두 생성 파일은 직접 편집하지 말고, 빌드 결과를 그대로 커밋합니다. 특히 `.claude-plugin/marketplace.json`이 커밋되어야 `/plugin marketplace add`가 동작합니다.
 4. 무엇이 바뀌었는지 사용자에게 한두 문장으로 요약해 보여주고 확인을 받은 뒤 commit & push 합니다. `main`에 바로 push할 수 있으면 `main`에 push하고, 그럴 수 없는 환경(클라우드 세션 등)이면 새 브랜치에 push한 뒤 Pull Request를 만들어 사용자에게 병합(Merge)을 안내합니다.
-5. `main`에 반영되면 Netlify가 자동으로 배포합니다. 몇 분 뒤 사이트에서 확인하도록 안내합니다.
+5. `main`에 반영되면 GitHub Pages로 자동 배포됩니다. 몇 분 뒤 사이트에서 확인하도록 안내합니다.
 
 ## 다른 사람이 올리는 방법 (올리기 양식)
 - 사이트 오른쪽 위 **＋ 올리기** 버튼 → GitHub 이슈 양식(`.github/ISSUE_TEMPLATE/submit.yml`)이 열립니다.

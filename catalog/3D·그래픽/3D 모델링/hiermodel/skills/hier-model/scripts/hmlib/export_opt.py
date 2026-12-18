@@ -52,11 +52,34 @@ def total_tris(parts, unique=True):
 
 
 # ------------------------------------------------------------------ face budget
-def reduce_faces(parts, max_tris, passes=4):
+def reduce_faces(parts, max_tris, passes=6):
     """Collapse decimation rarely lands exactly on the ratio asked, and small or clamped meshes
     keep their faces, so this runs a few passes, re-measuring each time."""
     before = None
     changed = {}
+    stripped = 0
+    min_tris = MIN_TRIS
+    # A many-part model (scales, rivets, arrows) is mostly meshes too small to decimate, and on
+    # those the bevel modifier is most of the triangles. Over budget: first drop the bevels of
+    # small parts (invisible at viewing distance), smallest first, then let decimation reach
+    # smaller meshes.
+    dg = bpy.context.evaluated_depsgraph_get()
+    before = total_tris(parts)
+    if before > max_tris * 1.03:
+        small = sorted((ob for ob in parts if ob.type == "MESH" and any(m.type == "BEVEL" for m in ob.modifiers)),
+                       key=lambda o: max(o.dimensions))
+        cur = total_tris(parts)
+        for ob in small:
+            if cur <= max_tris * 0.9 or max(ob.dimensions) > 0.6:
+                break
+            t0 = _eval_tris(ob, dg)[0]
+            for m in list(ob.modifiers):
+                if m.type == "BEVEL":
+                    ob.modifiers.remove(m)
+            dg = bpy.context.evaluated_depsgraph_get()
+            cur -= t0 - _eval_tris(ob, dg)[0]
+            stripped += 1
+        bpy.context.view_layer.update()
     for _ in range(passes):
         dg = bpy.context.evaluated_depsgraph_get()
         groups = mesh_groups(parts)
@@ -76,9 +99,12 @@ def reduce_faces(parts, max_tris, passes=4):
             lam = (lo + hi) / 2
             tot = sum(min(t, lam * w) for _, t, w in info)
             lo, hi = (lam, hi) if tot < max_tris else (lo, lam)
+        floor = sum(t for _, t, _ in info if t <= min_tris)
+        if floor > max_tris * 0.6:                  # small meshes alone exceed the budget
+            min_tris = max(48, min_tris // 2)
         for key, tris, w in info:
             share = lo * w
-            if tris <= MIN_TRIS or tris <= share * 1.02:
+            if tris <= min_tris or tris <= share * 1.02:
                 continue
             ratio = max(MIN_RATIO, share / tris)
             nm = key.removesuffix("_lod")
@@ -88,6 +114,7 @@ def reduce_faces(parts, max_tris, passes=4):
     after = total_tris(parts)
     top = sorted(changed.items(), key=lambda x: x[1])[:8]
     return {"before_tris": before, "max_tris": max_tris, "decimated": len(changed), "after_tris": after,
+            "bevels_dropped": stripped, "min_tris": min_tris,
             "top": [{"mesh": k, "ratio": round(r, 3)} for k, r in top]}
 
 

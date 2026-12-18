@@ -205,22 +205,36 @@ def cable_bundle(ctx, points, n=3, r=0.008, spacing=None, mat="rubber"):
     return out
 
 
-def piston(ctx, a, b, r, mat="metal", rod_mat="secondary", eyes=True):
-    """Hydraulic piston from a to b: housing, rod, collar, optional eye mounts (3-5 parts)."""
+def piston(ctx, a, b, r, mat="metal", rod_mat="secondary", eyes=True, bones=None):
+    """Hydraulic piston from a to b: housing, rod, collar, optional eye mounts (3-5 parts).
+    bones=("femur", "tibia"): a sits on the first bone and b on the second; the housing (and
+    collar) follows the first bone and keeps aiming at b, the rod follows the second and keeps
+    aiming at a, so the piston telescopes when the joint between them bends (bind mode 'aim')."""
     a, b = Vector(a), Vector(b)
     d = b - a
     L = d.length
     dn = d.normalized()
     mid = a + dn * L * 0.55
-    out = [ctx.between(tuple(a), tuple(mid), r, mat=mat, name="piston_body"),
-           ctx.between(tuple(mid - dn * r * 0.2), tuple(b), r * 0.45, mat=rod_mat, name="piston_rod"),
-           ctx.cyl(tuple(mid), r * 1.15, r * 0.5, mat="dark", dir=tuple(dn), name="piston_collar")]
+    body = ctx.between(tuple(a), tuple(mid), r, mat=mat, name="piston_body")
+    rod = ctx.between(tuple(mid - dn * r * 0.2), tuple(b), r * 0.45, mat=rod_mat, name="piston_rod")
+    collar = ctx.cyl(tuple(mid), r * 1.15, r * 0.5, mat="dark", dir=tuple(dn), name="piston_collar")
+    out = [body, rod, collar]
+    eye_parts = []
     if eyes:
         side = dn.cross(Vector((0, 0, 1)))
         if side.length < 1e-3:
             side = dn.cross(Vector((1, 0, 0)))
         for p in (a, b):
-            out.append(ctx.tube(tuple(p), r * 1.1, r * 0.45, r * 1.2, mat="dark", dir=tuple(side), name="piston_eye"))
+            e = ctx.tube(tuple(p), r * 1.1, r * 0.45, r * 1.2, mat="dark", dir=tuple(side), name="piston_eye")
+            out.append(e)
+            eye_parts.append(e)
+    if bones:
+        ba, bb = bones
+        ctx.bind([body, collar], "aim", bone=ba, to=bb, pivot=tuple(a), at=tuple(b))
+        ctx.bind([rod], "aim", bone=bb, to=ba, pivot=tuple(b), at=tuple(a))
+        if eye_parts:
+            ctx.bind([eye_parts[0]], "rigid", bone=ba)
+            ctx.bind([eye_parts[1]], "rigid", bone=bb)
     return out
 
 

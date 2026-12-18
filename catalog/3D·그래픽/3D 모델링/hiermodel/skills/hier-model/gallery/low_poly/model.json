@@ -1,0 +1,204 @@
+{
+  "name": "island_camp",
+  "units": "m",
+  "seed": 12,
+  "part_budget": 1150,
+  "subject": "nature",
+  "notes": "Z up, faces -Y. Showcase for the low_poly style: a small floating-island camp diorama, 3.4 m across.",
+  "bounds": {
+    "min": [
+      -1.8,
+      -1.8,
+      -1.4
+    ],
+    "max": [
+      1.8,
+      1.8,
+      1.8
+    ]
+  },
+  "style": {
+    "preset": "low_poly",
+    "palette": {
+      "grass": "#7cc15a",
+      "grass2": "#5fa24a",
+      "rock": "#8b8c99",
+      "dirt": "#a8744f",
+      "wood": "#9c6b43",
+      "water": "#4fb3d9",
+      "leaf": "#3f9a52",
+      "canvas": "#e9d9a8",
+      "fire": {
+        "color": "#ffb02e",
+        "emit": 3.0
+      },
+      "red": "#e2574c"
+    },
+    "language": "Low-poly game diorama: few large flat-shaded facets, chunky faceted rocks and cone trees, 5-8 sided cylinders, flat colour per part with two shades of green, crisp silhouettes, no small noise."
+  },
+  "zones": [
+    {
+      "id": "island",
+      "label": "섬",
+      "bbox": {
+        "min": [
+          -1.7,
+          -1.7,
+          -1.4
+        ],
+        "max": [
+          1.7,
+          1.7,
+          0.25
+        ]
+      },
+      "budget": 250,
+      "brief": "floating island: an inverted faceted rock cone underneath with layered strata and a few hanging rocks, a flat grassy top at z ~0.15 with a slightly raised hill at the back, dirt path from the dock (front -Y) to the camp, a small pond with water plane on the right (-X) side, scattered boulders on the rim",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.05
+            ],
+            "size": [
+              3.3,
+              3.3,
+              0.3
+            ]
+          }
+        },
+        {
+          "ellipsoid": {
+            "c": [
+              0,
+              0,
+              -0.5
+            ],
+            "r": [
+              1.4,
+              1.4,
+              0.8
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "trees",
+      "label": "나무",
+      "bbox": {
+        "min": [
+          -1.7,
+          -0.6,
+          0.0
+        ],
+        "max": [
+          1.7,
+          1.7,
+          1.8
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "island"
+      ],
+      "brief": "back half vegetation: 4 stacked-cone pine trees of different heights, 3 round faceted deciduous trees, bushes, flower clusters, mushrooms, tall grass tufts, a fallen log",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.6,
+              0.8
+            ],
+            "size": [
+              3.2,
+              2.2,
+              1.6
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "camp"
+      ]
+    },
+    {
+      "id": "camp",
+      "label": "캠프",
+      "bbox": {
+        "min": [
+          -1.0,
+          -1.0,
+          0.0
+        ],
+        "max": [
+          1.2,
+          0.8,
+          1.1
+        ]
+      },
+      "budget": 330,
+      "rests_on": [
+        "island"
+      ],
+      "brief": "centre camp: an A-frame canvas tent with ropes and pegs, a campfire ring of stones with crossed logs and low-poly flames, log seats, a cooking pot on a tripod, backpack, crates and a barrel, a lantern on a post, a wooden signpost with arrows, short picket fence segment",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0.1,
+              -0.1,
+              0.45
+            ],
+            "size": [
+              2.0,
+              1.6,
+              0.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dock",
+      "label": "부두",
+      "bbox": {
+        "min": [
+          -1.2,
+          -1.8,
+          -0.2
+        ],
+        "max": [
+          1.0,
+          -1.0,
+          0.6
+        ]
+      },
+      "budget": 270,
+      "rests_on": [
+        "island"
+      ],
+      "brief": "front edge: a short wooden pier of planks on posts jutting out past the rim, a small rowboat with oars tied to it, a fishing rod and bucket, rope coil, a lamp post at the pier end, a few water lily pads",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -0.1,
+              -1.4,
+              0.15
+            ],
+            "size": [
+              2.0,
+              0.8,
+              0.5
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

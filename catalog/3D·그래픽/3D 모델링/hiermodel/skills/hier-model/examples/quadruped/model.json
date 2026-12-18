@@ -1,0 +1,46 @@
+{
+  "name": "quadruped",
+  "unit": "m",
+  "subject": "creature",
+  "notes": "Z up, faces -Y, +X = left (_L). A 1.4 m long lizard-like creature standing 0.5 m tall: a skinned body, neck and tail, four legs of three segments. The rigging example: every skin is bound to its bones, plates ride rigidly on them.",
+  "bounds": {"min": [-0.34, -0.86, 0.0], "max": [0.34, 0.92, 0.6]},
+  "part_budget": 56,
+  "style": {
+    "preset": "hard_surface_real",
+    "bare_check": false,
+    "fastener_max_pct": 0,
+    "tiers": {"L": [1, 40], "M": [5, 60], "S": [10, 95]},
+    "palette": {
+      "primary": {"material": "skin", "color": "#5d6b4a"},
+      "secondary": {"color": "#3c4632", "rough": 0.6},
+      "belly": {"color": "#c9b98d", "rough": 0.7},
+      "dark": {"color": "#1d1a16", "rough": 0.4},
+      "glass": {"color": "#d9a43b", "rough": 0.05, "ior": 1.45, "coat": 1.0}
+    },
+    "language": "A stocky monitor-lizard-like creature: one smooth skin over a long trunk, a neck carrying a wedge head, a tapering tail, sprawling legs with clawed feet; rows of dark armour plates along the spine and tail, amber eyes."
+  },
+  "rig": {
+    "root": "torso",
+    "_note": "Creature: skinned rig (subject default). Each zone declares its bones with ctx.bone; skins are bound with LimbSegment.build(bone=) or ctx.bind(..., 'skin', bones=[...]); plates ride rigidly with ctx.on_bone."
+  },
+  "zones": [
+    {"id": "torso", "label": "몸통", "bbox": {"min": [-0.2, -0.36, 0.22], "max": [0.2, 0.36, 0.6]}, "budget": 9,
+     "brief": "Trunk: one smooth skin from shoulders to hips (two bones, chest and pelvis), a pale belly band, armour plates along the spine.",
+     "anchors": {"neck": [0, -0.31, 0.44], "tail": [0, 0.31, 0.41], "shoulder_L": [0.11, -0.2, 0.37], "hip_L": [0.11, 0.2, 0.36],
+                 "shoulder_R": [-0.11, -0.2, 0.37], "hip_R": [-0.11, 0.2, 0.36]}},
+    {"id": "neck", "label": "목과 머리", "bbox": {"min": [-0.12, -0.86, 0.32], "max": [0.12, -0.26, 0.6]}, "budget": 11, "overlaps": ["torso"],
+     "brief": "Neck skin (bone neck) carrying a wedge head (bone head): eyes, brow plates, nostrils.",
+     "anchors": {"neck": [0, -0.31, 0.44]}},
+    {"id": "tail", "label": "꼬리", "bbox": {"min": [-0.12, 0.26, 0.05], "max": [0.12, 0.92, 0.5]}, "budget": 8, "overlaps": ["torso"],
+     "brief": "Tapering tail skin on three bones, a row of shrinking plates on top.",
+     "anchors": {"tail": [0, 0.31, 0.41]}},
+    {"id": "legs_L", "label": "왼쪽 다리", "bbox": {"min": [0.06, -0.36, 0.0], "max": [0.34, 0.36, 0.44]}, "brief": "group: the two left legs", "anchors": {}},
+    {"id": "leg_f_L", "label": "왼쪽 앞다리", "parent": "legs_L", "bbox": {"min": [0.06, -0.36, 0.0], "max": [0.34, -0.1, 0.44]}, "budget": 7, "overlaps": ["torso"],
+     "brief": "Front leg: upper arm (ball at the shoulder), forearm (elbow hinge), foot (wrist hinge), three claws.",
+     "anchors": {"shoulder_L": [0.11, -0.2, 0.37]}},
+    {"id": "leg_h_L", "label": "왼쪽 뒷다리", "parent": "legs_L", "bbox": {"min": [0.06, 0.04, 0.0], "max": [0.34, 0.36, 0.44]}, "budget": 7, "overlaps": ["torso"],
+     "brief": "Hind leg: thigh (ball at the hip), shin (knee hinge), foot (ankle hinge), three claws.",
+     "anchors": {"hip_L": [0.11, 0.2, 0.36]}},
+    {"id": "legs_R", "label": "오른쪽 다리", "mirror_of": "legs_L", "bbox": {"min": [-0.34, -0.36, 0.0], "max": [-0.06, 0.36, 0.44]}, "brief": "mirror of the left legs", "anchors": {}}
+  ]
+}

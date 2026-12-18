@@ -28,9 +28,10 @@ def _zdir(model_dir):
     return d
 
 
-def save(model_dir, zid, parts, digest):
+def save(model_dir, zid, parts, digest, bones=None):
     """Write the zone's parts (and the meshes/materials they use) to a small .blend, then the
-    surface proxy, then the hash (last, so a crash never leaves a 'valid' half cache)."""
+    surface proxy and the declared bones (<id>.bones.json), then the hash (last, so a crash never
+    leaves a 'valid' half cache)."""
     d = _zdir(model_dir)
     meta = os.path.join(d, f"{zid}.cache.json")
     if os.path.exists(meta):
@@ -38,8 +39,27 @@ def save(model_dir, zid, parts, digest):
     path = os.path.abspath(os.path.join(d, f"{zid}.parts.blend"))
     bpy.data.libraries.write(path, set(parts), fake_user=True)
     save_proxy(model_dir, zid, parts)
+    save_bones(model_dir, zid, bones or [])
     with open(meta, "w") as f:
         json.dump({"hash": digest, "parts": len(parts), "names": [p.name for p in parts]}, f)
+
+
+def bones_path(model_dir, zid):
+    return os.path.join(model_dir, "out", "zones", f"{zid}.bones.json")
+
+
+def save_bones(model_dir, zid, bones):
+    """bones: list of dicts (Bone.to_dict() / mirror_bones)."""
+    with open(bones_path(model_dir, zid), "w") as f:
+        json.dump({"zone": zid, "bones": bones}, f, indent=1)
+
+
+def load_bones(model_dir, zid):
+    p = bones_path(model_dir, zid)
+    if not os.path.exists(p):
+        return []
+    with open(p) as f:
+        return json.load(f).get("bones", [])
 
 
 def _base(name):

@@ -33,9 +33,17 @@
 
 - **bounds**: the whole model. Every zone bbox must fit inside (5% tolerance).
 - **part_budget**: target total parts. Leaf budgets should sum to it (warning past 10%).
-- **style.preset**: one of the 20 presets (`hm.py styles`; guide in `references/styles.md`). It
+- **style.preset**: one of the 21 presets (`hm.py styles`; guide in `references/styles.md`). It
   supplies everything below; any key written here overrides it. No preset = the original
   hard-surface defaults.
+- **subject**: what the model is - `machine`, `creature`, `character`, `food`, `building`,
+  `nature`, `prop`. Build-report hints, the bolt/rivet check, the "bare large part" check and the
+  size-tier targets (averaged with the style's) follow it. Without it the reports assume a machine.
+- **style.kit**: overrides for the preset's part kit (`hm.py styles <id>` shows it), e.g.
+  `{"panel": {"edge": "rivets", "split": [3, 1]}, "joint": "ball", "greeble": 0.3}`. Fields:
+  `panel` {form, corner, split, layers, edge, inset, thick}, `fastener`, `joint`, `vent`, `light`,
+  `pipe`, `emblem`, `greeble` (0-1), `mats` (part role -> palette role). Values in api.md "Style
+  part kit".
 - **style.palette**: overrides/additions to the materials (`primary secondary dark metal accent
   rubber glass glow`, plus preset extras such as `yellow`, `glow2`, `chrome`, plus any role you add).
   A value is `"#rrggbb"` (sRGB), `[r,g,b]` (0-1, linear) or a dict of physical fields:
@@ -72,8 +80,29 @@
 - **anchors**: named contact points. Both zones of a connection must name the same coordinates.
 - **connections**: pairs of anchors that must coincide; `hm.py tasks` hands each builder the
   connections that touch its zone.
+  Each connection may set `"kind"`: `"flow"` (default: two parts of one body, sections must
+  match in size and centre; the blueprint warns about a ledge), `"branch"` (a smaller part
+  growing out of a bigger one: leg, horn, wing, antenna) or `"hinge"` (a moving joint, e.g. a jaw
+  hinge; no section check).
+- **proxy** (leaf zones): the planned masses the zone must fill, a list of shapes in model
+  coordinates. `hm.py blueprint` draws and checks them; the builder gets them in its contract and
+  its build report says how much it filled. Shapes:
+  `{"ellipsoid": {"c": [x,y,z], "r": [rx,ry,rz]}}`, `{"box": {"c": [...], "size": [sx,sy,sz]}}`,
+  `{"capsule": {"a": [...], "b": [...], "r": 0.3, "r2": 0.1}}` (tapered),
+  `{"tube": {"points": [[...], ...], "r": [r0, r1, ...]}}` (one radius per point, or one number),
+  `{"plane": {"points": [[...], ...], "t": 0.02}}` (a flat polygon: membranes, fins, sails).
+  Keep it to 1-4 shapes: the silhouette, not the detail. Mirrored zones get their source's
+  proxy mirrored.
+- **overlaps** (optional): ids of leaves this zone shares space with on purpose and without a
+  seam (a wing membrane over its bones); silences the blueprint's unplanned-overlap warning.
+- **role** (on a leaf, optional): `mass` (default), `props` or `scatter`. A zone of loose props
+  or debris (a camp, a yard, a market stall's goods) has few big forms by nature: `props` and
+  `scatter` skip the "too few large forms" hint, and `props` also the "too many large parts" one.
+  A `box` proxy is measured over its whole surface, so give an open structure (a shelter, a
+  yard) a box where its walls, roof and floor go, not a solid lump.
 - **label** (on a zone, optional): display name for the viewer's zone buttons and hover, in
-  any language (`"label": "앞다리 1"`). Mirrors without one show their id.
+  any language (`"label": "앞다리 1"`). Mirrors without one show their id. Finish passes take a
+  label too.
 - **rests_on** (on a zone): zones it sits on, e.g. `"rests_on": ["rice"]`, `["floor", "table"]`.
   Those are built first (`hm.py tasks` groups zones into waves) and their outer surface is
   saved as a proxy, so this zone can place things on it: `ctx.place_on(parts)`,
@@ -87,13 +116,21 @@
   the whole model; it reads the target zones' parts (`ctx.find`, `ctx.zone_parts`; all leaves if
   `targets` is omitted) and adds its own parts on top - never edits theirs. Its budget counts
   toward `part_budget`.
+- **rig** (optional): skeleton and joint limits for animation (0.15). `mode` (auto = by subject:
+  machine rigid, creature/character skinned, others off), `root` zone, `joints` (limits by anchor,
+  `zone:bone` or zone id; `_R` falls back to `_L` mirrored), `defaults` per connection kind,
+  `bones` (`{zone: [bone names]}`: the contract a zone builder must declare; a zone may also carry
+  `"rig": {"bones": [...]}`), `check` (pose-check thresholds). A connection may carry `"joint"`.
+  None of this is in the zone hash: changing limits never rebuilds a zone. Full description and
+  shape rules: `references/rigging.md`.
 
 ### Build cache
 
 Every built zone is saved in `out/zones/<id>.parts.blend` with a hash of everything that
 shapes it (its module, every `.py` in the model folder outside `zones/` and `out/` such as
 `shared.py` or a `shared/` package, its spec entry and its
-parents', style, seed, bounds, the pipeline code, and the zones it rests on or mirrors).
+parents', style, seed, bounds, the pipeline code, and the zones it rests on or mirrors; not
+the `rig` block, a zone's `rig` or `joint` keys, or a connection's `joint`).
 `assemble` reuses a zone while the hash matches and rebuilds the rest, so a model whose zones
 are built assembles in seconds. `hm.py tree` marks changed zones STALE; editing a zone makes the
 zones resting on it stale too. `assemble --no-cache` rebuilds everything; deleting `out/` is

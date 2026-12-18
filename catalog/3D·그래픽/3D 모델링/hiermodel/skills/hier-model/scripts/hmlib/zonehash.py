@@ -49,6 +49,16 @@ def _model_code_digest(model_dir):
     return h.hexdigest()
 
 
+_RIG_KEYS = ("rig", "joint", "joints")
+
+
+def _strip_rig(entry):
+    """Joint limits and rig settings never change a zone's parts: leave them out of its hash."""
+    if not isinstance(entry, dict):
+        return entry
+    return {k: v for k, v in entry.items() if k not in _RIG_KEYS}
+
+
 def zone_hash(spec, model_dir, zid, _memo=None):
     """Everything a leaf zone's result depends on: its module, the model's shared code, its
     spec entry (and its parents'), style, seed, bounds, the pipeline code, and the hashes of
@@ -63,9 +73,10 @@ def zone_hash(spec, model_dir, zid, _memo=None):
     h.update(_lib_digest().encode())
     h.update(_model_code_digest(model_dir).encode())
     for anc in S.path_of(spec, zid):
-        h.update(json.dumps(byid[anc], sort_keys=True, default=str).encode())
+        h.update(json.dumps(_strip_rig(byid[anc]), sort_keys=True, default=str).encode())
     h.update(json.dumps(spec["style"], sort_keys=True, default=str).encode())
-    h.update(json.dumps([spec.get("seed"), spec.get("bounds"), spec.get("connections")], sort_keys=True).encode())
+    conns = [_strip_rig(c) for c in (spec.get("connections") or [])] if spec.get("connections") else spec.get("connections")
+    h.update(json.dumps([spec.get("seed"), spec.get("bounds"), conns], sort_keys=True).encode())
     if z.get("mirror_of"):
         for l in S.leaves_under(spec, z["mirror_of"]):
             h.update(zone_hash(spec, model_dir, l["id"], memo).encode())

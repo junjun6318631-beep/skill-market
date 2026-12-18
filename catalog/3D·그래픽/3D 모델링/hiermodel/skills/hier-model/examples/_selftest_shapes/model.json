@@ -1,0 +1,12 @@
+{
+  "name": "shapes", "units": "m", "part_budget": 110, "seed": 2, "subject": "prop",
+  "bounds": {"min": [-0.3, -0.3, 0.0], "max": [0.3, 0.3, 0.3]},
+  "style": {"preset": "steampunk", "palette": {"sauce": {"color": "#5a2a10", "rough": 0.1, "coat": 1.0},
+     "leaf": {"color": "#4f8a2a", "rough": 0.5}, "dough": {"color": "#e0b070", "rough": 0.6}}, "language": ""},
+  "zones": [
+    {"id": "organic", "bbox": {"min": [-0.3, -0.3, 0.0], "max": [0.3, 0.3, 0.3]}, "budget": 20,
+     "brief": "selftest: smooth lathe/prism, glaze drips, leaves, morph/twist/closed loft"},
+    {"id": "kit", "bbox": {"min": [-0.3, -0.3, 0.0], "max": [0.3, 0.3, 0.3]}, "budget": 90,
+     "brief": "selftest: the style part kit on one plate"}
+  ]
+}

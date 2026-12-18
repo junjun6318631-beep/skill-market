@@ -112,6 +112,45 @@ undersides and backs get structure, not ornament, unless the subject is seen fro
 Surface texture (crust, grain, fur, scales, bark, pores) is not built from loose parts: see
 `textures.md` for which method (scatter, fuse, displace, bump) suits each surface.
 
+### Creature proportions: plan in head units (H)
+
+A creature reads right or wrong at the silhouette stage, before any detail (the first dragon's jaw
+jutting under its neck and a head no wider than the neck were proportion errors, not detail
+errors). Measure everything in head lengths H (snout tip to the back of the skull) and write the
+H numbers into `shared.py`, so every zone builder derives sizes from one table.
+
+Western dragon, standing (from 3 downloadable dragon models, a D&D bestiary drawing, Bertuch's
+1806 engraving and the Wikipedia articles European dragon / Wyvern / Smaug; fantasy animals may
+exaggerate real ones, but consistently):
+
+| measure | in H | why |
+|---|---|---|
+| nose to tail tip | 9-11 | longer reads as a serpent, shorter as a lizard |
+| head height / width | 0.45-0.55 | wedge head with a heavy brow; widest at the jaw hinge |
+| neck length (head to chest) | 2.2-2.8 | an S-curve; longer than a horse's, shorter than a sea serpent's |
+| neck thickness | 0.35-0.45 at the head -> 0.9-1.1 at the chest | the head must be wider than the neck where they meet |
+| torso (chest to hips) | 2.5-3 | barrel chest 1.1-1.3 deep, hips 0.8: the chest carries the wings |
+| tail | 4-5 (40-50% of length) | tapers smoothly to ~0.1 H; a tip fin or club is ~0.5 H |
+| shoulder height | 2.2-2.6 | chest above hips; forelegs heavier than in a lizard |
+| wing arm (shoulder to wrist) | 2.6-3.2 | the wing finger is the longest bone: 3.5-4.2 H |
+| wingspan | 1-1.3 x nose-to-tail when raised while standing, 2.5-2.8 x body length spread in flight | bigger than feels safe: raised wings frame the whole body and top it by 1.5-2 x its height |
+| eye | 0.06-0.08 across, 0.55-0.65 H behind the nose tip | small glowing eyes under a heavy brow read as menacing |
+| horns | 1-1.3 long, swept back past the skull | plus a crown or frill of smaller spikes behind the jaw |
+| dorsal spikes | 0.3-0.5 tall at the shoulders, shrinking to 0.08 at the tail tip | one continuous crest from the skull to the tail; the biggest single read on the silhouette |
+| forelimb claws | 0.25-0.35 long | heavy forelimbs and big hands sell the weight |
+
+What people pick as a "good dragon" (three illustrations a user chose: a dark lunging dragon over a
+knight, a flying silhouette, a blue dragon with raised wings) is consistently MORE than the
+anatomical average: bigger wings (they frame the whole body), a longer S-neck, a big continuous
+crest of spikes, heavy forelimbs with big claws, swept-back horns, small glowing eyes, and a
+contrasting membrane/belly colour (dark scales over crimson). Push those, keep the torso and legs
+believable.
+
+General creature rules: every joint is a bit thicker than the segments beside it; the jaw hinge
+sits under and behind the eye, inside the neck's outline; limbs attach under the torso's widest
+point, not on its side; a menacing pose lowers the head below the shoulders and pushes it
+forward. Draw the blueprint and compare the H table before dispatching builders.
+
 Organic accuracy tips with primitives: keep 3-4 segments per limb, make every joint a slightly
 larger sphere or tube than the segments it connects, angle segments (no straight 180-degree
 chains), and vary sizes of repeated elements by a few percent with `ctx.rng` so nothing looks

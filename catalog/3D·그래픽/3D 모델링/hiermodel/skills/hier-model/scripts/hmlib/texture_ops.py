@@ -23,6 +23,7 @@ import bmesh
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from . import shapes
 
 # ----------------------------------------------------------------------------- helpers
 
@@ -480,11 +481,23 @@ def coat(ctx, part, thickness, mat="primary", coverage=1.0, lump=None, where=Non
     return ob
 
 
+def _smoothstep(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a))) if b != a else float(x >= a)
+    return t * t * (3 - 2 * t)
+
+
 def glaze(ctx, part, mat="primary", thickness=0.0005, coverage=0.6, up=0.15, where=None, patch=None,
-          name="glaze"):
+          name="glaze", feather=0.5, drips=0, drip_len=None, pool=False):
     """A thin glossy layer poured over the top of `part` (or parts): sauce, syrup, honey, glaze,
-    varnish runs, water film, melted butter. It sits on upward faces (normal z > up), in
-    noise-shaped patches covering ~coverage of them (patch: patch size in m)."""
+    varnish runs, water film, melted butter, icing. It sits on upward faces (normal z > up), in
+    noise-shaped patches covering ~coverage of them (patch: patch size in m).
+
+    feather: 0 = hard cut edge (old behaviour); 0.5 = the film thins out smoothly toward its
+    edges and toward steep sides, like a real pour. drips: number of runs that flow down from the
+    film's lower edges, following the surface (drip_len: m, default 0.25 x the part's size),
+    ending in a rounded bead. pool=True: a drip that reaches a flat surface spreads into a small
+    puddle. Drips and pools are part of the same mesh (one part)."""
+    from mathutils.bvhtree import BVHTree
     targets = part if isinstance(part, (list, tuple)) else [part]
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
@@ -500,47 +513,145 @@ def glaze(ctx, part, mat="primary", thickness=0.0005, coverage=0.6, up=0.15, whe
                 bm.faces.new([bv[i] for i in f])
             except ValueError:
                 pass
-    keep = _mask(coverage, patch or max(hi - lo) * 0.12, ctx.rng.randint(0, 999))
     bm.normal_update()
-    drop = [f for f in bm.faces
-            if f.normal.z < up or not keep(f.calc_center_median())
-            or (where is not None and not where(tuple(f.calc_center_median()), tuple(f.normal)))]
+    bvh = BVHTree.FromBMesh(bm)
+    size = max(hi - lo)
+    from mathutils import noise
+    th0 = 1.0 - 2.0 * coverage
+    off = Vector([ctx.rng.uniform(0, 99) for _ in range(3)])
+    psz = patch or size * 0.12
+
+    def weight(p, nz):
+        if where is not None and not where(tuple(p), (0, 0, nz)):
+            return 0.0
+        v = noise.noise(Vector(p) / psz + off) * 2.2 - th0
+        if feather <= 0:
+            return float(v > 0 and nz >= up)
+        return _smoothstep(0.0, 0.9 * feather + 1e-3, v) * _smoothstep(up, up + 0.35 * feather + 1e-3, nz)
+
+    w = {v: weight(v.co, v.normal.z) for v in bm.verts}
+    drop = [f for f in bm.faces if max(w[v] for v in f.verts) < 0.02
+            or (feather <= 0 and min(w[v] for v in f.verts) < 0.5)]
     bmesh.ops.delete(bm, geom=drop, context="FACES")
     if not bm.faces:
         bm.free()
         return None
     bm.normal_update()
+    out = bmesh.new()
+    base = thickness * 0.12
+    top, bot = {}, {}
     for v in bm.verts:
-        v.co += v.normal * thickness * 0.4
+        if not v.link_faces:
+            continue
+        ww = w.get(v, 0.0)
+        top[v] = out.verts.new(v.co + v.normal * (base + thickness * ww))
+        bot[v] = out.verts.new(v.co + v.normal * base * 0.5)
+    for f in bm.faces:
+        out.faces.new([top[v] for v in f.verts])
+        try:
+            out.faces.new([bot[v] for v in reversed(f.verts)])
+        except ValueError:
+            pass
+    for e in bm.edges:
+        if len(e.link_faces) == 1:
+            a, b2 = e.verts
+            try:
+                out.faces.new((top[a], top[b2], bot[b2], bot[a]))
+            except ValueError:
+                pass
+    # drips: from thick film near the lower rim, flow down along the surface
+    made = 0
+    if drips:
+        L = drip_len or size * 0.25
+        cand = [v for v in bm.verts if v in top and w[v] > 0.35 and v.normal.z < 0.85
+                and any(len(e.link_faces) == 1 for e in v.link_edges)]
+        if not cand:
+            cand = [v for v in bm.verts if v in top and w[v] > 0.3]
+        ctx.rng.shuffle(cand)
+        cand.sort(key=lambda v: v.co.z)
+        used = []
+        for v in cand:
+            if made >= drips:
+                break
+            if any((v.co - u).length < L * 0.25 for u in used):
+                continue
+            used.append(v.co.copy())
+            path = [v.co + v.normal * base]
+            p, nrm = v.co.copy(), v.normal.copy()
+            step = L / 14
+            for _ in range(14):
+                g = Vector((0, 0, -1))
+                d = g - nrm * g.dot(nrm)
+                if d.length < 1e-4:
+                    break
+                q = p + d.normalized() * step
+                loc, n2, _, dist = bvh.find_nearest(q)
+                if loc is None:
+                    break
+                p, nrm = loc, n2
+                path.append(p + nrm * base)
+            if len(path) < 3:
+                continue
+            r0 = thickness * ctx.rng.uniform(1.2, 1.8)
+            k = len(path)
+            scales = [r0 * (1.0 - 0.35 * i / (k - 1)) for i in range(k - 1)] + [r0 * 1.5]
+            prof = [(math.cos(a) * 1.0, math.sin(a) * 0.55 + 0.45) for a in
+                    [2 * math.pi * j / 8 for j in range(8)]]
+            dbm = shapes.loft([tuple(x) for x in path], prof, scales, up=tuple(nrm), cap=True)
+            _merge_bm(out, dbm)
+            made += 1
+            if pool and nrm.z > 0.75:
+                pbm = shapes.lathe([(0.0, thickness * 0.6), (r0 * 3.2, thickness * 0.35), (r0 * 3.6, 0.0)], 16)
+                for pv in pbm.verts:
+                    pv.co = Vector(path[-1]) + Vector((pv.co.x, pv.co.y, pv.co.z))
+                _merge_bm(out, pbm)
     me = bpy.data.meshes.new("hm_glaze_tmp")
-    bm.to_mesh(me)
+    out.normal_update()
+    out.to_mesh(me)
+    out.free()
     bm.free()
     me.materials.append(ctx.mats[mat])
     ob = _register(ctx, me, "glaze", name, 1)
-    so = ob.modifiers.new("Solidify", "SOLIDIFY")
-    so.thickness = thickness
-    so.offset = 1.0
-    sm = ob.modifiers.new("Smooth", "SMOOTH")
-    sm.factor = 0.5
-    sm.iterations = 3
-    _apply_modifiers(ob)
+    ob["hm_drips"] = made
+    if feather <= 0:
+        sm = ob.modifiers.new("Smooth", "SMOOTH")
+        sm.factor = 0.5
+        sm.iterations = 3
+        _apply_modifiers(ob)
     _smooth_all(ob.data)
     return ob
+
+
+def _merge_bm(dst, src):
+    vm = {v: dst.verts.new(v.co) for v in src.verts}
+    for f in src.faces:
+        try:
+            dst.faces.new([vm[v] for v in f.verts])
+        except ValueError:
+            pass
+    src.free()
 
 
 # ----------------------------------------------------------------------------- repeat (copy / array / radial)
 
 class _Group:
     def __init__(self, ctx):
-        self.ctx, self.parts = ctx, []
+        self.ctx, self.parts, self.bones = ctx, [], []
 
     def __enter__(self):
         self._start = len(self.ctx.parts)
         self._before = set(id(p) for p in self.ctx.parts)
+        self.bones = []                       # bones declared inside the block (ctx.bone)
+        stack = getattr(self.ctx, "_bone_groups", None)
+        if stack is not None:
+            stack.append(self.bones)
         return self
 
     def __exit__(self, *exc):
         self.parts = [p for p in self.ctx.parts if id(p) not in self._before]
+        stack = getattr(self.ctx, "_bone_groups", None)
+        if stack is not None and self.bones in stack:
+            stack.remove(self.bones)
         return False
 
     def __iter__(self):
@@ -585,6 +696,7 @@ def copy(ctx, parts, move=(0, 0, 0), rot=(0, 0, 0), about=(0, 0, 0), scale=1.0, 
     linked=True shares mesh data between copies (tiny .blend/.glb, edits to one mesh affect all);
     each copy still counts as a part. Returns the new parts."""
     src = list(parts) if not hasattr(parts, "matrix_world") else [parts]
+    group_bones = list(getattr(parts, "bones", None) or [])
     bpy.context.view_layer.update()          # matrix_world of freshly made parts is stale until then
     if linked and not mirror:
         # bake modifiers (auto bevel) into the source mesh first: exporters apply modifiers per
@@ -617,14 +729,22 @@ def copy(ctx, parts, move=(0, 0, 0), rot=(0, 0, 0), about=(0, 0, 0), scale=1.0, 
         new["hm_zone"] = ctx.id
         ctx.parts.append(new)
         out.append(new)
+    out = _Copied(out)
+    if hasattr(ctx, "_bones"):
+        from .bones import copy_bones
+        out.bones = copy_bones(ctx, src, out, M, group_bones)
     return out
+
+
+class _Copied(list):
+    """The parts ctx.copy made; .bones = the bones it copied with them (name~k)."""
+    bones = ()
 
 
 def array(ctx, parts, n, move=(0, 0, 0), rot=(0, 0, 0), about=(0, 0, 0), scale=1.0, linked=True):
     """n - 1 further copies, each one step (move/rot/scale) beyond the previous: rows of windows,
     vertebrae, fence posts, rungs, stairs, a spiral staircase (move + rot). Returns all new parts."""
-    src = list(parts) if not hasattr(parts, "matrix_world") else [parts]
-    out, cur = [], src
+    out, cur = [], parts
     for _ in range(int(n) - 1):
         cur = copy(ctx, cur, move=move, rot=rot, about=about, scale=scale, linked=linked)
         out += cur
@@ -635,7 +755,7 @@ def radial(ctx, parts, n, axis=(0, 0, 1), center=(0, 0, 0), angle=360.0, linked=
     """n copies spread around an axis through center (the originals are copy 0): wheel spokes,
     petals, legs of a spider or a table, columns around a rotunda, bolts on a flange.
     angle < 360 spreads them over an arc (end included)."""
-    src = list(parts) if not hasattr(parts, "matrix_world") else [parts]
+    src = parts if not hasattr(parts, "matrix_world") else [parts]
     step = angle / n if abs(angle) >= 360 else angle / max(1, n - 1)
     out = []
     for k in range(1, int(n)):

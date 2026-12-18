@@ -242,28 +242,236 @@ class ZoneContext:
         v = self._cap_verts(verts) if verts else self._auto_verts(R)
         return self._make("torus", shapes.torus(R, r, v, minor), center, mat, 0, **o)
 
-    def prism(self, center, profile, depth, mat="primary", bevel="auto", **o):
-        """Extrude polygon `profile` [(x,y),...] (local XY) by `depth` along local Z."""
+    def prism(self, center, profile, depth, mat="primary", bevel="auto", smooth=0, **o):
+        """Extrude polygon `profile` [(x,y),...] (local XY) by `depth` along local Z.
+        smooth=4 rounds the outline (organic slices, pebbles, cushions) and shades it soft."""
         xs = [p[0] for p in profile]
         ys = [p[1] for p in profile]
         dims = (max(xs) - min(xs), max(ys) - min(ys), depth)
-        return self._make("prism", shapes.prism(profile, depth), center, mat, bevel, dims=dims, **o)
+        return self._make("prism", shapes.prism(profile, depth, smooth), center, mat, bevel, dims=dims, **o)
 
     def wedge(self, center, size, mat="primary", bevel="auto", **o):
         """Full height at local -Y sloping to 0 at local +Y."""
         return self._make("wedge", shapes.wedge(size), center, mat, bevel, dims=size, **o)
 
-    def lathe(self, center, profile_rz, mat="metal", verts=None, **o):
-        """Revolve [(r, z), ...] around local Z. r=0 at an end closes it to a point."""
+    def lathe(self, center, profile_rz, mat="metal", verts=None, smooth=0, **o):
+        """Revolve [(r, z), ...] around local Z. r=0 at an end closes it to a point.
+        smooth=4 rounds the profile and keeps every edge soft (vases, gourds, mushroom caps)."""
         v = self._cap_verts(verts) if verts else self._auto_verts(max(p[0] for p in profile_rz))
-        return self._make("lathe", shapes.lathe(profile_rz, v), center, mat, 0, **o)
+        return self._make("lathe", shapes.lathe(profile_rz, v, smooth), center, mat, 0, **o)
 
-    def loft(self, path, profile, scales=1.0, mat="primary", up=(0, 0, 1), cap=True, name=None):
+    def loft(self, path, profile, scales=1.0, mat="primary", up=(0, 0, 1), cap=True, name=None,
+             twist=0.0, closed=False, samples=1, smooth_profile=0):
         """Sweep a closed 2D profile along a path (world points), widths from `scales` per point.
         One part. For organic and streamlined forms primitives cannot make: an eggplant half, a
-        fish body, a leaf, a horn, a blade, a banana. (Voxel styles still box it.)"""
-        bm = shapes.loft(path, profile, scales, up, cap)
+        fish body, a leaf, a horn, a blade, a banana. (Voxel styles still box it.)
+        profile may be one profile per path point (same vertex count) to morph the section;
+        twist (degrees, total or per point) twists it; closed=True makes a ring; samples=4-6
+        smooths the path (Catmull-Rom); smooth_profile=3 rounds a coarse section. UVs included."""
+        bm = shapes.loft(path, profile, scales, up, cap, twist=twist, closed=closed, samples=samples,
+                         smooth_profile=smooth_profile)
         return self._make("loft", bm, (0, 0, 0), mat, 0, name=name)
+
+    def muscle(self, origin, insertion, width, thick, shape="fusiform", via=(), onto=None, up=None,
+               tendon=0.15, sink=0.35, mat="primary", stations=16, name="muscle"):
+        """A muscle as it really lies: a flat-bottomed belly ON a surface, edges flush, thinning to
+        tendons or an aponeurosis (see references/anatomy.md). origin/insertion/via: world points
+        (attachments on bone); width: metres, or (origin, insertion) for a fan; thick: belly height.
+        shape: fusiform | strap | fan | bicipital | pennate | quad. onto: parts whose surface it
+        lies on (path and orientation are projected onto them); else up= gives the outward
+        direction (one vector or one per via point). Never model a muscle as a sphere/ellipsoid."""
+        from mathutils import Vector
+        from . import anatomy as AN
+        pts = [tuple(origin)] + [tuple(v) for v in via] + [tuple(insertion)]
+        path = shapes.catmull(pts, max(2, stations // max(1, len(pts) - 1)), False) if len(pts) > 2 else \
+            [tuple(Vector(pts[0]).lerp(Vector(pts[1]), k / (stations - 1))) for k in range(stations)]
+        P = [Vector(p) for p in path]
+        drape = None
+        if onto:
+            import bmesh
+            from mathutils.bvhtree import BVHTree
+            from mathutils.interpolate import poly_3d_calc
+            sb = bmesh.new()
+            for ob in onto:
+                me = ob.data.copy()
+                me.transform(ob.matrix_world)
+                sb.from_mesh(me)
+                bpy.data.meshes.remove(me)
+            # outward, interpolated normals: a face normal alone tilts the section facet by facet,
+            # and flipping it by which side of the face the path point is on sends a muscle whose
+            # attachment lies on or in the bone into the body
+            bmesh.ops.recalc_face_normals(sb, faces=sb.faces)
+            sb.normal_update()
+            sb.faces.ensure_lookup_table()
+            tree = BVHTree.FromBMesh(sb)
+
+            def smooth_n(q, idx):
+                f = sb.faces[idx]
+                cs = [v.co for v in f.verts]
+                wts = poly_3d_calc(cs, q)
+                n = Vector((0, 0, 0))
+                for v, k in zip(f.verts, wts):
+                    n += v.normal * k
+                return n.normalized() if n.length > 1e-8 else f.normal.copy()
+
+            ups, onp = [], []
+            for p in P:
+                q, _, idx, _ = tree.find_nearest(p)
+                if q is None:
+                    onp.append(p)
+                    ups.append(Vector(up or (0, 0, 1)))
+                    continue
+                onp.append(q)
+                ups.append(smooth_n(q, idx))
+            P = onp
+            reach = max(width if isinstance(width, (int, float)) else max(width), thick) * 1.5
+
+            def drape(f, u):
+                hit, _, _, d = tree.ray_cast(f + u * reach, -u, reach * 2)
+                if hit is None:
+                    hit = tree.find_nearest(f)[0]
+                return hit
+        else:
+            u0 = up or (0, 0, 1)
+            if isinstance(u0[0], (list, tuple)):
+                ups = shapes._lerp_list([tuple(x) for x in u0], len(P), False)
+            else:
+                ups = [u0] * len(P)
+        w0, w1 = (width, width) if isinstance(width, (int, float)) else width
+        bm = AN.muscle_bmesh(P, ups, w0, w1, thick, shape, tendon, sink, drape=drape)
+        if onto:
+            sb.free()
+        return self._make("muscle", bm, (0, 0, 0), mat, 0, name=name)
+
+    def liquid(self, onto, at, size, kind="blood", viscosity=None, amount=1.0, gravity=(0, 0, -1),
+               mat=None, runs=None, spatter=None, name="liquid"):
+        """Liquid poured at `at` over the surfaces of `onto` (parts): a pool, runs that follow
+        gravity over the surface, a bead or tongue at each run's front, hanging drips where a run
+        reaches an overhang or edge, falling droplets, optional spatter. The SHAPE follows the
+        viscosity (references/liquids.md): kind = water | blood | blood_dried | oil | syrup |
+        honey | slime | tar, or viscosity= in Pa.s for anything between. size: pool radius scale
+        (m); amount: more liquid = wider, longer, more runs. onto: parts, or one
+        hmlib.liquid.Surface built once and reused for many pours. mat: palette role (default: the
+        liquid's library material, added to the palette if missing). Returns the parts."""
+        from . import liquid as LQ
+        return LQ.pour(self, onto, at, size, kind, viscosity, amount, gravity, mat, runs, spatter, name)
+
+    # ---------------------------------------------------------------- shapes laid on a surface
+    def surface(self, parts):
+        """A reusable surface (hmlib.surface.Surface) over `parts` for lay_curve / lay_patch /
+        drape_points / liquid; build once for many calls and .free() it after."""
+        from .surface import Surface
+        return Surface(list(parts))
+
+    def drape_points(self, onto, pts, step=0.05, up=None):
+        """[(point, normal)] along pts resampled every `step` m and dropped onto the surface of
+        `onto` (parts or ctx.surface): to place rivets, spikes or scales along a line on skin."""
+        from . import surface as SF
+        S, own = SF._resolve(onto)
+        try:
+            return [(q.copy(), n.copy()) for q, n in SF.drape_path(S, pts, step, up)]
+        finally:
+            if own:
+                S.free()
+
+    def lay_curve(self, onto, pts, width, height=None, profile="ridge", mat="primary", taper=(1.0, 1.0),
+                  fade=0.15, step=None, up=None, sink=None, cross=5, name="lay"):
+        """A band laid ON the surface of `onto` (parts or ctx.surface) along pts: vein, seam, weld
+        bead, strap, trim line, cable, scar ridge. The path is resampled and every vertex across
+        the width is dropped onto the real faces, so it never dips under curved skin or floats
+        over it. width (m) across; height (m) above the surface (default 0.35 x width); profile
+        ridge | round | flat | peak or f(x) for x -1..1; taper (start, end) width/height factors;
+        fade: fraction of the length over which each end runs into the surface (0 = blunt ends);
+        sink: how far the base goes below the surface (default 0.35 x height); up: a direction
+        that picks the side of a thin sheet (default: the outward side of the face nearest
+        pts[0]). Returns the part."""
+        from . import surface as SF
+        h = width * 0.35 if height is None else height
+        S, own = SF._resolve(onto)
+        try:
+            bm = SF.lay_curve_bmesh(S, pts, width, h, profile, taper, fade, step, up, sink, cross)
+        finally:
+            if own:
+                S.free()
+        return self._make("lay", bm, (0, 0, 0), mat, 0, name=name)
+
+    def lay_patch(self, onto, at, size, shape="circle", height=0.005, profile="flat", mat="primary",
+                  rot=0.0, dir=None, up=None, sink=None, scale=(1.0, 1.0), rings=6, name="patch"):
+        """A shape laid ON the surface of `onto` at `at`, bent to the faces under it: plate,
+        badge, decal, scar, blister, wart, boss, rivet head, hatch, emblem. size: radius (m);
+        shape circle | square | hex | oct | tri | diamond | star or a list of (u, v) outline
+        points (unit size, around the centre); scale (u, v) stretches it (ellipse, long plate);
+        rot degrees about the normal; dir: the in-surface direction of +u. profile flat | dome |
+        cone | lens or f(r) for r 0..1. Returns the part."""
+        from . import surface as SF
+        S, own = SF._resolve(onto)
+        try:
+            bm = SF.lay_patch_bmesh(S, at, size, shape, height, profile, rot, dir, up, sink, rings, scale)
+        finally:
+            if own:
+                S.free()
+        return self._make("patch", bm, (0, 0, 0), mat, 0, name=name)
+
+    def _liquid_material(self, mat, lib):
+        role = mat or lib
+        if role in self.mats:
+            return role
+        if not lib:
+            raise KeyError(f"liquid(): material '{role}' is not in the palette; give mat= a palette role")
+        from . import spec as SP
+        self.mats.update(shapes.make_materials({role: SP._mat_entry({"material": lib})}))
+        return role
+
+    def sheet(self, points, thickness=0.03, mat="primary", keep=None, name=None):
+        """One continuous thin surface (wing membrane, cloth, sail, banner, skin flap) from a grid of
+        world points points[i][j]; keep[i][j] per cell (ns x nt) cuts holes and tears (their rims get
+        walls). Use this, not rows of strips: strips read as stacked slats with stepped edges."""
+        return self._make("sheet", shapes.sheet(points, thickness, keep), (0, 0, 0), mat, 0, name=name)
+
+    def leaf(self, base, tip, width, mat="primary", up=(0, 0, 1), curl=0.25, droop=0.15, twist=0.0,
+             serration=0, serr_depth=0.12, midrib=0.4, thickness=None, shape="ovate", segments=10,
+             name="leaf"):
+        """A leaf, petal, feather vane or fin as one part: a thin lofted blade from `base` to `tip`.
+        width: widest point (m). curl: how much the blade cups across (0 flat, 0.5 a deep U).
+        droop: how far the tip bends down toward -up, as a fraction of the length. twist: degrees.
+        serration: teeth along the edge (count), serr_depth their depth (fraction of width).
+        midrib: depth of the central vein groove on top (fraction of the thickness).
+        shape: "ovate" (widest near the base), "lanceolate" (long, narrow), "round", "heart"
+        (lobed base). Mitsuba, basil, maple teeth, lettuce, petals, scales, fins."""
+        b, t = Vector(base), Vector(tip)
+        L = (t - b).length
+        if L < 1e-6:
+            raise ValueError("leaf(): base and tip are the same point")
+        th = thickness or max(width * 0.025, 0.0002)
+        upv = Vector(up).normalized()
+        n = max(4, int(segments))
+        path, scales = [], []
+        for i in range(n + 1):
+            f = i / n
+            p = b + (t - b) * f - upv * (droop * L * f * f)
+            path.append(tuple(p))
+            if shape == "lanceolate":
+                w = math.sin(math.pi * f) ** 0.8 * (1 - 0.35 * f)
+            elif shape == "round":
+                w = math.sin(math.pi * min(1.0, f * 1.05)) ** 0.5
+            elif shape == "heart":
+                w = (math.sin(math.pi * f) ** 0.6) * (1.0 + 0.35 * max(0.0, 0.3 - f) / 0.3)
+            else:
+                w = math.sin(math.pi * f ** 0.8) ** 0.7
+            if serration and 0.05 < f < 0.97:
+                ph = (f * serration) % 1.0
+                w *= 1.0 - serr_depth * (1.0 - ph)
+            scales.append((max(w, 0.02) * width / 2, 1.0))
+        k = 7                                     # points per surface across the blade
+        top, bot = [], []
+        for j in range(k):
+            x = -1 + 2 * j / (k - 1)
+            y = curl * width / 2 * x * x
+            groove = -th * midrib * max(0.0, 1 - abs(x) * 4)
+            top.append((x, y + th / 2 + groove))
+            bot.append((x, y - th / 2))
+        profile = top[::-1] + bot[1:-1]
+        return self.loft(path, profile, scales, mat=mat, up=tuple(upv), name=name, twist=twist)
 
     def between(self, a, b, r, mat="metal", verts=None, r2=None, **o):
         """Cylinder (rod, strut, pipe segment) from point a to point b."""
@@ -325,3 +533,9 @@ from .texture_ops import install as _install_texture_ops  # noqa: E402
 _install_texture_ops(ZoneContext)
 from .neighbors import install as _install_neighbors  # noqa: E402
 _install_neighbors(ZoneContext)
+# style part kit: ctx.kit.panel / dress / fastener / joint / vent / light / pipe / emblem (kit.py)
+from .kit import install as _install_kit  # noqa: E402
+_install_kit(ZoneContext)
+
+from .bones import install as _install_bones  # noqa: E402
+_install_bones(ZoneContext)

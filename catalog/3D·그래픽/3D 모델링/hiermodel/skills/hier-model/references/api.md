@@ -17,7 +17,9 @@ Every primitive call creates exactly **one part** (one Blender object) and retur
 - Orientation
 - Primitives
 - Frames (placing things on faces)
+- Style part kit (`ctx.kit`)
 - detail helpers (part multipliers)
+- Rigging: bones and binding (`ctx.bone`, `ctx.on_bone`, `ctx.bind`)
 - Patterns and pitfalls
 
 ## ctx info
@@ -72,18 +74,125 @@ ctx.cyl(center, r, depth, mat="metal", verts=None, r2=None, bevel="auto", **orie
 ctx.tube(center, r_out, r_in, depth, mat="metal", verts=None, **orient)   # ring, collar, barrel
 ctx.sphere(center, r, mat="metal", verts=None, hemi=False, **orient)      # hemi: dome on local +Z
 ctx.torus(center, R, r, mat="metal", verts=None, minor=8, **orient)       # lies in local XY
-ctx.prism(center, profile, depth, mat="primary", **orient)
+ctx.prism(center, profile, depth, mat="primary", smooth=0, **orient)
     # extrude polygon [(x,y),...] (local XY) by depth along local Z: chamfered plates, fins, blades
+    # smooth=4-6 rounds the outline (Catmull-Rom) and shades it smooth: pebbles, slices, petals
 ctx.wedge(center, size, mat="primary", **orient)    # full height at local -Y, slopes to 0 at +Y
-ctx.lathe(center, [(r,z),...], mat="metal", **orient)
+ctx.lathe(center, [(r,z),...], mat="metal", smooth=0, **orient)
     # revolve a profile around local Z: drill bits, nozzles, stepped barrels. r=0 closes an end
+    # smooth=4-6 turns a few profile points into a soft curve: buns, bottles, pumpkins, domes
 ctx.between(a, b, r, mat="metal", r2=None)          # cylinder from point a to point b
-ctx.loft(path, profile, scales=1.0, mat="primary", up=(0,0,1), cap=True)
+ctx.loft(path, profile, scales=1.0, mat="primary", up=(0,0,1), cap=True,
+         twist=0.0, closed=False, samples=1, smooth_profile=0)
     # sweep a closed 2D profile [(x,y),...] along a 3D path (world points); scales = one
     # (sx,sy) or number per path point. Organic and streamlined forms boxes and lathes cannot
     # make: half an eggplant (half-ellipse profile, teardrop widths), fish, leaves, horns,
     # blades, bananas, tapered limbs, handles. Profile x = sideways, y = towards `up`.
+    # profile may be a LIST of profiles, one per path point (same vertex count, same start
+    #   angle and winding) -> the section morphs: square base to round tip, flat to oval
+    # twist: degrees in total (or one per point) -> drill flutes, horns, twisted ropes
+    # closed=True: the path is a loop (ring, tyre, torus knot), no caps
+    # samples=4-6: Catmull-Rom resample of a coarse path -> smooth curves from 4-5 points
+    # smooth_profile=3-4: round a polygonal profile. Writes a UV layer (u around, v along).
+ctx.leaf(base, tip, width, mat="primary", up=(0,0,1), curl=0.25, droop=0.15, twist=0.0,
+         serration=0, serr_depth=0.12, midrib=0.4, thickness=None, shape="ovate", segments=10)
+    # a leaf / petal / fin / feather vane as one thin lofted part, cupped (curl), bent (droop),
+    # toothed (serration), with a vein groove (midrib). shape: ovate | lanceolate | round | heart.
+    # Mitsuba = 3 heart leaves radial; basil, lettuce, maple, rose petals, fish fins, scales.
+ctx.muscle(origin, insertion, width, thick, shape="fusiform", via=(), onto=None, up=None,
+           tendon=0.15, sink=0.35, mat="primary", name="muscle")
+    # one muscle lying ON a surface (onto=parts, or up=): flat-bottomed lens section, belly to
+    # tendon. shape: fusiform | strap | fan (width=(origin, insertion)) | bicipital | pennate | quad.
+    # For a whole body or limb use hmlib.anatomy.MuscleField / LimbSegment (references/anatomy.md).
+ctx.bare_spots(parts, spacing, is_cover=None, occluders=None, min_size=0.0)   # finish passes
+    # [(point, normal, part)] on the outside of `parts` with no scale/plate/spike near: cover
+    # the bare seams between zones (dragon_v2 finish/scale_fill.py).
+ctx.liquid(onto, at, size, kind="blood", viscosity=None, amount=1.0, gravity=(0, 0, -1),
+           mat=None, runs=None, spatter=None, name="liquid")
+    # A liquid poured at `at` over the parts `onto`: pool, gravity runs that follow the surface,
+    # beads/tongues at their fronts, drips off overhangs and edges (teardrop + falling drops when
+    # runny, a long rope with a bulb when thick), spatter. kind: water | blood | blood_dried |
+    # oil | syrup | honey | slime | tar, or viscosity= Pa.s. Shape follows viscosity
+    # (references/liquids.md). Returns the parts.
+S = ctx.surface(parts)          # reusable surface for lay_* / drape_points / liquid; S.free() after
+ctx.lay_curve(onto, pts, width, height=None, profile="ridge", mat="primary", taper=(1.0, 1.0),
+              fade=0.15, step=None, up=None, sink=None, cross=5, name="lay")
+    # A band laid ON the surface of `onto` (parts or a ctx.surface) along pts: vein, seam, weld
+    # bead, strap, trim line, cable, scar ridge, piping. The path is resampled every `step`
+    # (default 1.5 x width) and every vertex across the width is dropped onto the real faces
+    # along the local normal, so it follows curved or billowing skin exactly; a loft through a
+    # few points cuts the chords instead and dips under the skin (a vein that vanishes into a
+    # wing membrane) or floats off it. height above the surface (default 0.35 x width); profile
+    # ridge | round | flat | peak or f(x), x -1..1; taper (start, end) factors; fade: fraction
+    # of the length over which each end runs into the surface (0 = blunt, for a closed loop
+    # such as a strap round a ball); sink: base below the surface (default 0.35 x height);
+    # up: a direction choosing the side of a thin sheet (default: the outward side of the face
+    # nearest pts[0]). Points may be rough (on, above or a little inside the surface).
+ctx.lay_patch(onto, at, size, shape="circle", height=0.005, profile="flat", mat="primary",
+              rot=0.0, dir=None, up=None, sink=None, scale=(1.0, 1.0), rings=6, name="patch")
+    # A shape laid ON the surface at `at`, bent to the faces under it: plate, badge, decal,
+    # hatch, emblem, scar, blister, wart, boss, stud, rivet head. size: radius (m); shape circle
+    # | square | hex | oct | tri | diamond | star or a list of (u, v) outline points; scale
+    # (u, v) stretches (ellipse, long plate); rot degrees about the normal; dir: in-surface +u.
+    # profile flat | dome | cone | lens or f(r), r 0 centre .. 1 rim.
+ctx.drape_points(onto, pts, step=0.05, up=None) -> [(point, normal)]
+    # pts resampled and dropped onto the surface: place spikes, rivets, scales or studs along a
+    # line on curved skin (lay_patch at each for studs).
+# hmlib.anatomy.limb_fillet(limb, body, t_max=0.6, reach=0.25, angles=48, rows=8, out=0.0,
+#                           root_out=None) -> (grid, rings)
+    # The skin where a limb (LimbSegment) leaves the body: ctx.sheet(grid) and scales on
+    # rings[i][j] = (point, normal, along). body(p) -> (surface point, outward normal), e.g.
+    # anatomy.surface_fn(parts) or a parametric body (dragon_v2 fore_arm_L.py).
+ctx.sheet(points, thickness=0.03, mat="primary", keep=None, name=None)
+    # ONE continuous thin surface from a grid of world points points[i][j] (i along, j across):
+    # wing membranes, cloth, banners, sails, tarps, skin flaps. keep[i][j] (per cell, ns x nt)
+    # cuts holes and tears; jitter the threshold per cell for ragged rims. Use ~30-45 cells
+    # along a 3 m panel. Never build a membrane from rows of strip lofts: they read as stacked
+    # slats with a stepped edge (dragon_v2 wing, first try).
 ```
+  With `onto=`, each cross-section is draped over the surface (rims stay flush across curved or
+  faceted bodies), normals are the surface's interpolated outward normals, and an attachment that
+  lies on or slightly inside the bone is fine. A `fan` starts as a thin aponeurosis at its origin.
+
+## Style part kit (`ctx.kit`)
+
+The style preset decides what plates, edges, fasteners, joints, vents, lights, pipes, emblems and
+greebles LOOK like. Zone code calls the same functions in every style; `hm.py styles <id>` prints
+the kit, `hm.py kit-sheet --out DIR --styles a,b` renders it. Use the kit for everything it covers
+and hand-model only what is unique to the subject.
+
+```python
+ctx.kit.dress(f, mat=None, inset=None, edge=None, split=None, fasteners=True)
+    # THE main call: a full panel on frame f in the style - plate(s) in the style's form, seam
+    # split, edge trim (bolts | rivets | rolled | glow | chrome | wire | weld), inset (greeble |
+    # vent | decal | flute | zimmerit | hatch | grime) and fasteners. Returns the parts.
+ctx.kit.panel(f, mat=None, form=None, thick=None)   # one plate only: chamfer | round | pillow |
+    # lump | slab | stepped | facet | sheet | box
+ctx.kit.thick(f)                       # plate thickness the style uses on f (to stack on top)
+ctx.kit.edge(f, kind) / ctx.kit.inset(f, kind)       # one of the above on its own
+ctx.kit.fastener(p, normal, size=None, kind=None)    # hex | dome | flush | brass | stud | tab
+ctx.kit.joint(center, axis=(1,0,0), r=0.03, length=None)
+    # frame | ball | hinge | soft | pin | gear | bellows | peg | tab | cube
+ctx.kit.vent(f)        # slats | honeycomb | dots | speedlines | bold | porthole | glow | printed
+ctx.kit.light(p, normal=(0,-1,0), r=0.01)   # lens | flat | bulb | neon | dot | cube | porthole
+ctx.kit.pipe([p0, p1, ...], r=0.008)        # plain | flanged | cable | chrome | bundle | bellows
+ctx.kit.emblem(f)      # v_crest | stencil | sunburst | gear | badge | sign | logo | printed | star
+ctx.kit.greeble(f, n=None)                  # density from the style; 0 in toy/minimal styles
+ctx.kit.mat(role)      # the palette role the kit uses for "panel", "trim", "fastener", ...
+ctx.kit.info()         # one-line summary of what this style builds
+```
+
+Example (same code, every style):
+
+```python
+f = ctx.face(hull, "-Y")                   # any Frame (here the front of a part)
+ctx.kit.dress(f)                           # armour / boiler plate / vinyl shell ...
+ctx.kit.joint(ctx.anchor("hip_L"), axis=(1, 0, 0), r=0.04)
+ctx.kit.vent(f.sub(0.25, -0.3, 0.3, 0.2).offset(ctx.kit.thick(f)))
+ctx.kit.pipe([a, (a + b) / 2 + Vector((0, 0.03, 0)), b], r=0.006)
+```
+
+A model may override single kit fields in `style.kit` (references/spec.md).
 
 ## Repeat: copy / array / radial (build once, reuse)
 
@@ -148,7 +257,7 @@ All return the list of parts made. Sizes default to fractions of the frame.
 | `D.lens(ctx, center, normal, r, mat="glass")` | 3 | eye / camera / headlight |
 | `D.pipe(ctx, points, r, joints=True)` | ~2n | polyline pipe with bend spheres and end flanges |
 | `D.cable_bundle(ctx, points, n=3, r=0.008)` | n*(segments) | parallel cables |
-| `D.piston(ctx, a, b, r, eyes=True)` | 5 | hydraulic cylinder between two points |
+| `D.piston(ctx, a, b, r, eyes=True, bones=None)` | 5 | hydraulic cylinder between two points; `bones=("femur", "tibia")` makes it telescope when the joint bends |
 | `D.hinge(ctx, center, axis, r, length, knuckles=3)` | knuckles+1 | barrel hinge |
 | `D.ribs(ctx, a, b, n, size, mat)` | n | evenly spaced boxes (ribbing, rungs, fins) |
 | `D.radial_array(ctx, n, center, axis, radius, make)` | n*k | `make(pos, frame, k)` around an axis; frame.n radial, frame.v = axis |
@@ -191,9 +300,13 @@ ctx.scatter(target, n, shape="grain", size=(L, W), align="tangent", mat=..., whe
 ctx.coat(part_or_parts, thickness, mat=..., coverage=1.0, lump=None, where=None)
     # dip in a coating that follows the WHOLE surface: batter, breading, chocolate, moss, snow,
     # mud. coverage < 1 leaves noise-shaped bare windows; mat may be f(p, n, rng).
-ctx.glaze(part_or_parts, mat="tare", thickness=0.0005, coverage=0.6, up=0.15, where=None, patch=None)
+ctx.glaze(part_or_parts, mat="tare", thickness=0.0005, coverage=0.6, up=0.15, where=None, patch=None,
+          feather=0.5, drips=0, drip_len=None, pool=False)
     # a thin glossy film poured over the TOP faces in patches: sauce, syrup, honey, glaze,
     # melted butter, varnish runs, rain film. Give it a transmissive coated material.
+    # feather: 0 = hard cut edge, 0.5 = thins out towards the edge (default), 1 = very soft
+    # drips=n: n runs that follow gravity down the surface from the lowest edges, bead at the
+    #   end (drip_len, default 1/4 of the part size); pool=True: a flat puddle where each lands
 
 Each result is one part (`ob["hm_items"]` = items merged); reports show parts and items.
 Voxel remeshing rounds edges: fuse/displace organic things, use bump recipes on machined parts.
@@ -223,6 +336,49 @@ rice = ctx.zone_parts("rice")
 ctx.glaze(crusts + fused, mat="tare", coverage=0.5)    # new parts on top of theirs
 ctx.coat(ctx.find("roof.*"), 0.02, mat="snow", where=lambda p, n: n[2] > 0.5)
 ```
+
+## Proxy (the planned mass) and seams
+
+If the contract has a `proxy`, build the primary forms to fill it: `HM build` prints
+`proxy: X% of the planned mass filled, Y% of vertices outside it` (aim >= 80% filled, <= 15%
+outside). Missing fill usually means a body part is too thin or stops short of an anchor;
+outside means it grew past the plan (a neighbour may collide with it). Cover every anchor of the
+zone with real surface: `HM assemble` measures the gap between the two zones' surfaces at each
+connection and lists the joins that do not close.
+
+## Rigging: bones and binding (`ctx.bone`, `ctx.on_bone`, `ctx.bind`)
+
+Only when the contract has a `rig` entry (or the user wants the model animated). Bones only tag
+parts; the armature is made by `HM rig` / `HM assemble --rig`. Rules for shapes that bend well and
+the pose check are in `references/rigging.md`.
+
+```python
+b = ctx.bone(name, head, tail, parent=<previous bone>, joint=None,
+             axis=None, limits=None, swing=None, twist=None)          # -> Bone (b.name, b.full, b.head, b.tail, b.at(t))
+# joint: "fixed" | "hinge" (axis, limits=(min,max) deg) | "ball" (swing, twist deg)
+#        | "slide" (axis, limits in m) | "spin" (axis) | None = model.json rig.joints / subject default
+# parent: left out = the bone declared just before; None = hang from the parent zone at the
+#         anchor the bone starts on; "zone:bone" = a bone of another zone.
+with ctx.on_bone("femur"):            # parts made inside follow this bone (rigid)
+    ...
+with ctx.on_bone("femur", "skin"):    # ... or are skinned / flex with it
+    ...
+ctx.bind(parts, "rigid", bone="femur")
+ctx.bind(skin, "skin")                          # weights from the nearest bones of this zone
+ctx.bind(skin, "skin", bones=["neck", "head"])  # weights across these bones (and their parents)
+ctx.bind(cable, "flex", bones=["femur", "tibia"])   # bends along its length across the joints
+ctx.bind(body, "aim", bone="femur", to="tibia", pivot=a, at=b)   # D.piston(..., bones=) does this
+LimbSegment(...).build(ctx, ..., bone="lower")  # limb skin weighted along its own A..B, blending only at the ends
+```
+
+- Name bones with letters, digits, `_`, `-` (no `.` or `:`); the full name is `zone:bone`.
+- Put the head on the real pivot (hinge knuckle axis, ball centre); the first bone of a zone starts
+  on the anchor where it meets its parent zone.
+- Parts made outside any `on_bone` follow the nearest bone of this zone (rigid); skins should be
+  bound explicitly. `ctx.copy`/`array`/`radial` copy the bone tags; a copied group that declared
+  bones gets renamed copies (`name~1`, `name~2` ...). Mirror zones mirror the bones; declare `_L` only.
+- The build report ends with `bones review: N ok, M warn` (missing joints, axes, unbound parts,
+  contract); `HM rig <dir> --review` shows it again.
 
 ## Patterns and pitfalls
 

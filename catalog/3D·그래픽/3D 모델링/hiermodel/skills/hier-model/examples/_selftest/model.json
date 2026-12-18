@@ -3,19 +3,184 @@
   "units": "m",
   "part_budget": 40,
   "seed": 1,
-  "bounds": {"min": [-0.6, -0.6, 0.0], "max": [0.6, 0.6, 1.2]},
-  "style": {"preset": "hard_surface_real", "palette": {"dust": {"color": "#8a7f70", "rough": 0.95}}, "language": ""},
+  "bounds": {
+    "min": [
+      -0.6,
+      -0.6,
+      0.0
+    ],
+    "max": [
+      0.6,
+      0.6,
+      1.2
+    ]
+  },
+  "style": {
+    "preset": "hard_surface_real",
+    "palette": {
+      "dust": {
+        "color": "#8a7f70",
+        "rough": 0.95
+      }
+    },
+    "language": ""
+  },
   "zones": [
-    {"id": "table", "bbox": {"min": [-0.5, -0.5, 0.0], "max": [0.5, 0.5, 0.8]}, "budget": 10,
-     "brief": "Round table: top, one leg made once and radial-copied 4x; one copy displaced (must not change the others)."},
-    {"id": "cups", "bbox": {"min": [-0.45, -0.45, 0.6], "max": [0.45, 0.45, 1.0]}, "budget": 12,
-     "rests_on": ["table"], "brief": "Cups dropped onto the table top with place_on."},
-    {"id": "lamp_L", "bbox": {"min": [0.05, -0.2, 0.75], "max": [0.45, 0.2, 1.15]}, "budget": 6,
-     "rests_on": ["table"], "brief": "A lamp on the +X side, mirrored to -X."},
-    {"id": "lamp_R", "bbox": {"min": [-0.45, -0.2, 0.75], "max": [-0.05, 0.2, 1.15]}, "mirror_of": "lamp_L"}
+    {
+      "id": "table",
+      "bbox": {
+        "min": [
+          -0.5,
+          -0.5,
+          0.0
+        ],
+        "max": [
+          0.5,
+          0.5,
+          0.8
+        ]
+      },
+      "budget": 10,
+      "brief": "Round table: top, one leg made once and radial-copied 4x; one copy displaced (must not change the others).",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.74
+            ],
+            "size": [
+              0.9,
+              0.9,
+              0.04
+            ]
+          }
+        },
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.36
+            ],
+            "size": [
+              0.66,
+              0.66,
+              0.72
+            ]
+          }
+        }
+      ],
+      "anchors": {
+        "lamp_foot_L": [
+          0.32,
+          0,
+          0.76
+        ]
+      }
+    },
+    {
+      "id": "cups",
+      "bbox": {
+        "min": [
+          -0.45,
+          -0.45,
+          0.6
+        ],
+        "max": [
+          0.45,
+          0.45,
+          1.0
+        ]
+      },
+      "budget": 12,
+      "rests_on": [
+        "table"
+      ],
+      "brief": "Cups dropped onto the table top with place_on.",
+      "overlaps": [
+        "lamp_L"
+      ]
+    },
+    {
+      "id": "lamp_L",
+      "bbox": {
+        "min": [
+          0.05,
+          -0.2,
+          0.75
+        ],
+        "max": [
+          0.45,
+          0.2,
+          1.15
+        ]
+      },
+      "budget": 6,
+      "rests_on": [
+        "table"
+      ],
+      "brief": "A lamp on the +X side, mirrored to -X.",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              0.32,
+              0,
+              0.77
+            ],
+            "b": [
+              0.32,
+              0,
+              0.97
+            ],
+            "r": 0.05,
+            "r2": 0.04
+          }
+        }
+      ],
+      "anchors": {
+        "lamp_foot_L": [
+          0.32,
+          0,
+          0.76
+        ]
+      }
+    },
+    {
+      "id": "lamp_R",
+      "bbox": {
+        "min": [
+          -0.45,
+          -0.2,
+          0.75
+        ],
+        "max": [
+          -0.05,
+          0.2,
+          1.15
+        ]
+      },
+      "mirror_of": "lamp_L"
+    }
   ],
   "finish": [
-    {"id": "dust", "budget": 6, "targets": ["table", "cups"],
-     "brief": "A dusty film on the upward faces of the table top and cups."}
+    {
+      "id": "dust",
+      "budget": 6,
+      "targets": [
+        "table",
+        "cups"
+      ],
+      "brief": "A dusty film on the upward faces of the table top and cups."
+    }
+  ],
+  "connections": [
+    {
+      "a": "table.lamp_foot_L",
+      "b": "lamp_L.lamp_foot_L",
+      "kind": "branch"
+    }
   ]
 }

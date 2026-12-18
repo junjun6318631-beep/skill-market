@@ -1,324 +1,333 @@
 {
- "name": "spider_bot",
- "unit": "m",
- "notes": "Z up, faces -Y, +X = left (_L). A 3.4 m wide arachnid machine standing 1.2 m tall; the legs arch above the body.",
- "bounds": {
-  "min": [
-   -1.711,
-   -1.902,
-   0.0
-  ],
-  "max": [
-   1.711,
-   1.38,
-   1.26
+  "name": "spider_bot",
+  "unit": "m",
+  "notes": "Z up, faces -Y, +X = left (_L). A 3.4 m wide arachnid machine standing 1.2 m tall; the legs arch above the body.",
+  "bounds": {
+    "min": [
+      -1.711,
+      -1.902,
+      0.0
+    ],
+    "max": [
+      1.711,
+      1.38,
+      1.26
+    ]
+  },
+  "part_budget": 1200,
+  "style": {
+    "preset": "hard_surface_real",
+    "palette": {
+      "primary": {
+        "material": "chitin",
+        "color": "#2b2622"
+      },
+      "secondary": {
+        "material": "carbon_fiber",
+        "color": "#3b3732"
+      },
+      "dark": {
+        "material": "oily_black"
+      },
+      "metal": {
+        "material": "steel",
+        "rough": 0.32
+      },
+      "accent": {
+        "material": "rust"
+      },
+      "rubber": {
+        "material": "rubber"
+      },
+      "glass": {
+        "material": "red_lens"
+      },
+      "glow": {
+        "color": "#ff2a12",
+        "emit": 12.0
+      },
+      "bone": {
+        "material": "porcelain",
+        "color": "#b5ab95"
+      }
+    },
+    "language": "Realistic horror arachnid machine: real spider anatomy (cephalothorax, narrow pedicel, swollen abdomen, eight legs of seven segments that arch above the body, chelicerae with hooked fangs, pedipalps, clustered eyes) built as industrial hard surface. Glossy near-black chitin-like plates over an oily steel frame, exposed hydraulic pistons on every long segment, cables crossing joints like tendons, thin hooked spines leaning toward the tips; pointed shape language, everything slightly too many (eyes, spines, legs); red eyes the only bright colour; one rusted, damaged area for asymmetry.",
+    "render": {
+      "world": "#1a1c20",
+      "outline": true,
+      "cavity": true
+    }
+  },
+  "rig": {
+    "root": "cephalothorax",
+    "joints": {
+      "leg2_L:coxa": {
+        "swing": 4
+      }
+    },
+    "_note": "Machine: rigid rig (subject default). The joint limits live in shared.py (JOINTS); posecheck measured the hips: the second hip sits between two bolt rings, so it swings only 4 deg."
+  },
+  "zones": [
+    {
+      "id": "cephalothorax",
+      "label": "\uba38\ub9ac\uac00\uc2b4",
+      "bbox": {
+        "min": [
+          -0.42,
+          -0.66,
+          0.36
+        ],
+        "max": [
+          0.42,
+          0.16,
+          0.88
+        ]
+      },
+      "budget": 215,
+      "brief": "Front body (prosoma): armoured carapace with radial ribs and a dorsal ridge over a dark frame; 8 leg sockets (4 per side) with collars and bolt rings; sternum plate and machinery underneath; cables running back to the waist.",
+      "anchors": {
+        "neck": [
+          0,
+          -0.64,
+          0.62
+        ],
+        "waist": [
+          0,
+          0.14,
+          0.6
+        ],
+        "hip1_L": [
+          0.3,
+          -0.5,
+          0.58
+        ],
+        "hip2_L": [
+          0.34,
+          -0.36,
+          0.58
+        ],
+        "hip3_L": [
+          0.34,
+          -0.2,
+          0.58
+        ],
+        "hip4_L": [
+          0.3,
+          -0.06,
+          0.58
+        ],
+        "hip1_R": [
+          -0.3,
+          -0.5,
+          0.58
+        ],
+        "hip2_R": [
+          -0.34,
+          -0.36,
+          0.58
+        ],
+        "hip3_R": [
+          -0.34,
+          -0.2,
+          0.58
+        ],
+        "hip4_R": [
+          -0.3,
+          -0.06,
+          0.58
+        ]
+      }
+    },
+    {
+      "id": "head",
+      "label": "\uba38\ub9ac",
+      "bbox": {
+        "min": [
+          -0.32,
+          -1.08,
+          0.2
+        ],
+        "max": [
+          0.32,
+          -0.6,
+          0.86
+        ]
+      },
+      "budget": 190,
+      "brief": "Face cluster: 8 eyes (2 big red main lenses, 6 smaller) plus a ring of tiny sensors, chelicerae with hooked chrome fangs driven by pistons, two short pedipalps, a mouth grille, layered face plates.",
+      "anchors": {
+        "neck": [
+          0,
+          -0.64,
+          0.62
+        ]
+      }
+    },
+    {
+      "id": "abdomen",
+      "label": "\ubc30",
+      "bbox": {
+        "min": [
+          -0.5,
+          0.1,
+          0.22
+        ],
+        "max": [
+          0.5,
+          1.36,
+          1.24
+        ]
+      },
+      "budget": 195,
+      "brief": "Rear body (opisthosoma): a large ovoid shell of overlapping segment bands, dorsal plates and spines, side cooling vents, twin coolant tanks, a ribbed pedicel at the waist and three spinneret nozzles at the rear.",
+      "anchors": {
+        "waist": [
+          0,
+          0.14,
+          0.6
+        ]
+      }
+    },
+    {
+      "id": "legs_L",
+      "label": "\uc67c\ucabd \ub2e4\ub9ac",
+      "bbox": {
+        "min": [
+          0.21,
+          -1.882,
+          0.0
+        ],
+        "max": [
+          1.691,
+          1.134,
+          1.25
+        ]
+      },
+      "brief": "group: the four left legs",
+      "anchors": {}
+    },
+    {
+      "id": "leg1_L",
+      "label": "\uc67c\ucabd \uc55e\ub2e4\ub9ac",
+      "parent": "legs_L",
+      "bbox": {
+        "min": [
+          0.21,
+          -1.882,
+          0.0
+        ],
+        "max": [
+          1.197,
+          -0.41,
+          1.25
+        ]
+      },
+      "budget": 75,
+      "brief": "Left leg 1: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
+      "anchors": {
+        "hip1_L": [
+          0.3,
+          -0.5,
+          0.58
+        ]
+      }
+    },
+    {
+      "id": "leg2_L",
+      "label": "\uc67c\ucabd \ub2e4\ub9ac 2",
+      "parent": "legs_L",
+      "bbox": {
+        "min": [
+          0.25,
+          -0.959,
+          0.0
+        ],
+        "max": [
+          1.691,
+          -0.27,
+          1.25
+        ]
+      },
+      "budget": 75,
+      "brief": "Left leg 2: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
+      "anchors": {
+        "hip2_L": [
+          0.34,
+          -0.36,
+          0.58
+        ]
+      }
+    },
+    {
+      "id": "leg3_L",
+      "label": "\uc67c\ucabd \ub2e4\ub9ac 3",
+      "parent": "legs_L",
+      "bbox": {
+        "min": [
+          0.25,
+          -0.29,
+          0.0
+        ],
+        "max": [
+          1.607,
+          0.227,
+          1.25
+        ]
+      },
+      "budget": 75,
+      "brief": "Left leg 3: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
+      "anchors": {
+        "hip3_L": [
+          0.34,
+          -0.2,
+          0.58
+        ]
+      }
+    },
+    {
+      "id": "leg4_L",
+      "label": "\uc67c\ucabd \ub4b7\ub2e4\ub9ac",
+      "parent": "legs_L",
+      "bbox": {
+        "min": [
+          0.21,
+          -0.15,
+          0.0
+        ],
+        "max": [
+          1.317,
+          1.134,
+          1.25
+        ]
+      },
+      "budget": 75,
+      "brief": "Left leg 4: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
+      "anchors": {
+        "hip4_L": [
+          0.3,
+          -0.06,
+          0.58
+        ]
+      }
+    },
+    {
+      "id": "legs_R",
+      "label": "\uc624\ub978\ucabd \ub2e4\ub9ac",
+      "mirror_of": "legs_L",
+      "bbox": {
+        "min": [
+          -1.691,
+          -1.882,
+          0.0
+        ],
+        "max": [
+          -0.21,
+          1.134,
+          1.25
+        ]
+      },
+      "brief": "mirror of the left legs",
+      "anchors": {}
+    }
   ]
- },
- "part_budget": 1200,
- "style": {
-  "preset": "hard_surface_real",
-  "palette": {
-   "primary": {
-    "material": "chitin",
-    "color": "#2b2622"
-   },
-   "secondary": {
-    "material": "carbon_fiber",
-    "color": "#3b3732"
-   },
-   "dark": {
-    "material": "oily_black"
-   },
-   "metal": {
-    "material": "steel",
-    "rough": 0.32
-   },
-   "accent": {
-    "material": "rust"
-   },
-   "rubber": {
-    "material": "rubber"
-   },
-   "glass": {
-    "material": "red_lens"
-   },
-   "glow": {
-    "color": "#ff2a12",
-    "emit": 12.0
-   },
-   "bone": {
-    "material": "porcelain",
-    "color": "#b5ab95"
-   }
-  },
-  "language": "Realistic horror arachnid machine: real spider anatomy (cephalothorax, narrow pedicel, swollen abdomen, eight legs of seven segments that arch above the body, chelicerae with hooked fangs, pedipalps, clustered eyes) built as industrial hard surface. Glossy near-black chitin-like plates over an oily steel frame, exposed hydraulic pistons on every long segment, cables crossing joints like tendons, thin hooked spines leaning toward the tips; pointed shape language, everything slightly too many (eyes, spines, legs); red eyes the only bright colour; one rusted, damaged area for asymmetry.",
-  "render": {
-   "world": "#1a1c20",
-   "outline": true,
-   "cavity": true
-  }
- },
- "zones": [
-  {
-   "id": "cephalothorax",
-   "label": "머리가슴",
-   "bbox": {
-    "min": [
-     -0.42,
-     -0.66,
-     0.36
-    ],
-    "max": [
-     0.42,
-     0.16,
-     0.88
-    ]
-   },
-   "budget": 215,
-   "brief": "Front body (prosoma): armoured carapace with radial ribs and a dorsal ridge over a dark frame; 8 leg sockets (4 per side) with collars and bolt rings; sternum plate and machinery underneath; cables running back to the waist.",
-   "anchors": {
-    "neck": [
-     0,
-     -0.64,
-     0.62
-    ],
-    "waist": [
-     0,
-     0.14,
-     0.6
-    ],
-    "hip1_L": [
-     0.3,
-     -0.5,
-     0.58
-    ],
-    "hip2_L": [
-     0.34,
-     -0.36,
-     0.58
-    ],
-    "hip3_L": [
-     0.34,
-     -0.2,
-     0.58
-    ],
-    "hip4_L": [
-     0.3,
-     -0.06,
-     0.58
-    ],
-    "hip1_R": [
-     -0.3,
-     -0.5,
-     0.58
-    ],
-    "hip2_R": [
-     -0.34,
-     -0.36,
-     0.58
-    ],
-    "hip3_R": [
-     -0.34,
-     -0.2,
-     0.58
-    ],
-    "hip4_R": [
-     -0.3,
-     -0.06,
-     0.58
-    ]
-   }
-  },
-  {
-   "id": "head",
-   "label": "머리",
-   "bbox": {
-    "min": [
-     -0.32,
-     -1.08,
-     0.2
-    ],
-    "max": [
-     0.32,
-     -0.6,
-     0.86
-    ]
-   },
-   "budget": 190,
-   "brief": "Face cluster: 8 eyes (2 big red main lenses, 6 smaller) plus a ring of tiny sensors, chelicerae with hooked chrome fangs driven by pistons, two short pedipalps, a mouth grille, layered face plates.",
-   "anchors": {
-    "neck": [
-     0,
-     -0.64,
-     0.62
-    ]
-   }
-  },
-  {
-   "id": "abdomen",
-   "label": "배",
-   "bbox": {
-    "min": [
-     -0.5,
-     0.1,
-     0.22
-    ],
-    "max": [
-     0.5,
-     1.36,
-     1.24
-    ]
-   },
-   "budget": 195,
-   "brief": "Rear body (opisthosoma): a large ovoid shell of overlapping segment bands, dorsal plates and spines, side cooling vents, twin coolant tanks, a ribbed pedicel at the waist and three spinneret nozzles at the rear.",
-   "anchors": {
-    "waist": [
-     0,
-     0.14,
-     0.6
-    ]
-   }
-  },
-  {
-   "id": "legs_L",
-   "label": "왼쪽 다리",
-   "bbox": {
-    "min": [
-     0.21,
-     -1.882,
-     0.0
-    ],
-    "max": [
-     1.691,
-     1.134,
-     1.25
-    ]
-   },
-   "brief": "group: the four left legs",
-   "anchors": {}
-  },
-  {
-   "id": "leg1_L",
-   "label": "왼쪽 앞다리",
-   "parent": "legs_L",
-   "bbox": {
-    "min": [
-     0.21,
-     -1.882,
-     0.0
-    ],
-    "max": [
-     1.197,
-     -0.41,
-     1.25
-    ]
-   },
-   "budget": 75,
-   "brief": "Left leg 1: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
-   "anchors": {
-    "hip1_L": [
-     0.3,
-     -0.5,
-     0.58
-    ]
-   }
-  },
-  {
-   "id": "leg2_L",
-   "label": "왼쪽 다리 2",
-   "parent": "legs_L",
-   "bbox": {
-    "min": [
-     0.25,
-     -0.959,
-     0.0
-    ],
-    "max": [
-     1.691,
-     -0.27,
-     1.25
-    ]
-   },
-   "budget": 75,
-   "brief": "Left leg 2: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
-   "anchors": {
-    "hip2_L": [
-     0.34,
-     -0.36,
-     0.58
-    ]
-   }
-  },
-  {
-   "id": "leg3_L",
-   "label": "왼쪽 다리 3",
-   "parent": "legs_L",
-   "bbox": {
-    "min": [
-     0.25,
-     -0.29,
-     0.0
-    ],
-    "max": [
-     1.607,
-     0.227,
-     1.25
-    ]
-   },
-   "budget": 75,
-   "brief": "Left leg 3: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
-   "anchors": {
-    "hip3_L": [
-     0.34,
-     -0.2,
-     0.58
-    ]
-   }
-  },
-  {
-   "id": "leg4_L",
-   "label": "왼쪽 뒷다리",
-   "parent": "legs_L",
-   "bbox": {
-    "min": [
-     0.21,
-     -0.15,
-     0.0
-    ],
-    "max": [
-     1.317,
-     1.134,
-     1.25
-    ]
-   },
-   "budget": 75,
-   "brief": "Left leg 4: 7 segments (coxa..tarsus) with steel core and tapered chitin shells, pistons, spines, cables over the knee, hooked claw.",
-   "anchors": {
-    "hip4_L": [
-     0.3,
-     -0.06,
-     0.58
-    ]
-   }
-  },
-  {
-   "id": "legs_R",
-   "label": "오른쪽 다리",
-   "mirror_of": "legs_L",
-   "bbox": {
-    "min": [
-     -1.691,
-     -1.882,
-     0.0
-    ],
-    "max": [
-     -0.21,
-     1.134,
-     1.25
-    ]
-   },
-   "brief": "mirror of the left legs",
-   "anchors": {}
-  }
- ]
 }

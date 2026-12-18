@@ -1,4 +1,4 @@
-# Style guide: 20 presets (form, colour, materials)
+# Style guide: 21 presets (form, colour, materials)
 
 `detailing.md` says how to add form and detail to any subject. This file says how that subject
 should look in 20 well-known 3D styles: how masses, edges, proportions and detail behave, how to
@@ -47,6 +47,13 @@ Techniques only: never copy a specific copyrighted design (a named character, ve
   `hm.py viewer <dir>` makes an offline HTML viewer whose style panel restyles the model live.
 - The build report checks size tiers against the preset's targets and warns when bolts/rivets
   pass `fastener_max_pct`. Calm styles turn the "bare large part" check off.
+- **Each preset also has a part kit**: the same zone code (`ctx.kit.dress(frame)`,
+  `ctx.kit.joint(...)`, `ctx.kit.vent(...)`, ...) builds rivet-edged round boiler plates in
+  `steampunk`, split chamfered armour with hex bolts in `real_robot`, stepped plaques in
+  `art_deco` and seamless pillow shells in `vinyl_toy`. So choose the style FIRST, before zones
+  are planned. `hm.py kit-sheet --out DIR --styles a,b,c` renders the kits side by side to show
+  the user; each section's "Part kit" paragraph lists what the kit builds and the research
+  behind it. Override single kit fields in `style.kit` (references/spec.md).
 
 ## Shared form rules
 
@@ -149,6 +156,12 @@ off-white, `dark` frame, one orange safety accent. Paint is a dielectric with ro
 
 **Detail budget.** L 3-12 / M 20-40 / S 50-75. Fasteners on borders and flanges, not mid-panel.
 
+**Part kit (`ctx.kit`).** Panels `chamfer` (corner 0.15, split (2, 2), 1 layer(s)), edge `none`, inset `greeble`; fastener `hex`, joint `frame`, vent `honeycomb`, light `lens`, pipe `plain`, emblem `stencil`, greeble density 0.6.
+- Film miniatures got their detail from commercial model-kit parts (a Revell V-8 engine on Star Wars ships); greebles imply function and create scale.
+- Alien (1979): sets from retrofitted old technology and scrapped aircraft sections; standardized, colour-coded industrial signage.
+- Kitbashed parts are cut and filed to fit, gaps filled: blocky composite forms.
+- Studied: Alien (1979) Nostromo miniatures; Star Wars ship miniatures; Close Encounters mothership; Batman Begins Tumbler.
+
 **Pitfalls.** Evenly spread greeble noise; no rest areas; rainbow accents; detail that has no reason.
 
 ## real_robot
@@ -177,6 +190,12 @@ blocks, `yellow` for vents and rims; grey frame, never pure black. Satin moulded
 
 **Detail budget.** L 3-12 / M 25-45 / S 45-70; bolts/rivets ≤ 15%.
 
+**Part kit (`ctx.kit`).** Panels `chamfer` (corner 0.22, split (2, 2), 1 layer(s)), edge `none`, inset `vent`; fastener `flush`, joint `frame`, vent `slats`, light `flat`, pipe `cable`, emblem `stencil`, greeble density 0.3.
+- Real robots are mass-produced industrial machines that need maintenance and malfunction.
+- RX-78 (1979): cockpit in the torso, head as a camera; the intended grey-white became a white/red/blue/yellow scheme.
+- Model kits expose a detailed inner frame and separate parts by colour; Macross fighters transform between jet and robot, so plates fold and slide.
+- Studied: RX-78-2 Gundam; Patlabor AV-98 Ingram; Macross VF-1; Gunpla Real Grade kits.
+
 **Pitfalls.** Bolt grids (it is a moulded kit); soft rounded bevels; a black frame that hides structure.
 
 ## super_robot
@@ -201,6 +220,12 @@ black only as separators. Glossy paint with clear coat (`car_paint` feel); brigh
 
 **Detail budget.** L 8-18 / M 25-45 / S 35-60; bolts ≤ 8%; bare-part check off.
 
+**Part kit (`ctx.kit`).** Panels `slab` (corner 0.3, split (1, 1), 1 layer(s)), edge `chrome`, inset `none`; fastener `none`, joint `ball`, vent `bold`, light `bulb`, pipe `chrome`, emblem `v_crest`, greeble density 0.05.
+- Super robots are one-of-a-kind, superhero-like and implausibly huge; die-cast toys (Chogokin) followed them.
+- Mazinger Z: a pilot craft docks into the head; Getter Robo: three jets combine into three forms.
+- Special attacks are shouted, not operated: no service detail, bold graphic shapes.
+- Studied: Mazinger Z; Getter Robo; Chogokin die-cast toys.
+
 **Pitfalls.** Greeble noise; muted colours; small fussy extremities.
 
 ## used_future
@@ -222,6 +247,12 @@ cassette futurism: everything chunky, functional, repaired.
 **Colour and materials.** Worn utilitarian paint: beige/khaki `primary`, grey-green
 `secondary`, warm near-black `dark`, faded orange `accent`, amber `glow` readouts, smoked amber
 glass. Everything matte (rough 0.6-0.7), dull metal.
+
+**Part kit (`ctx.kit`).** Panels `slab` (corner 0.08, split (2, 1), 1 layer(s)), edge `bolts`, inset `grime`; fastener `hex`, joint `bellows`, vent `slats`, light `cube`, pipe `bundle`, emblem `stencil`, greeble density 0.85.
+- Alien (1979): a working tug, lived-in and worn; old technology retrofitted, chunky switches, low-resolution screens; repainted from yellow to grey.
+- Patlabor: the future as a continuation of mundane everyday life.
+- Industrial signage and warning labels everywhere; nothing pristine.
+- Studied: Alien (1979) Nostromo; Patlabor (Used future / Cassette futurism pages were unavailable).
 
 **Pitfalls.** Clean surfaces; touch screens; neon colours.
 
@@ -245,6 +276,12 @@ cast, stowed and stencilled.
 **Colour and materials.** Matte olive drab `primary` and tan `secondary` camouflage blocks
 (separate plates, soft-edged patterns), off-white stencils in `accent`, almost no glow. Painted
 metal (metal 0, rough 0.8); colour modulation (lighter tops) is left to the lighting.
+
+**Part kit (`ctx.kit`).** Panels `slab` (corner 0.12, split (1, 1), 2 layer(s)), edge `weld`, inset `zimmerit`; fastener `hex`, joint `hinge`, vent `slats`, light `porthole`, pipe `plain`, emblem `stencil`, greeble density 0.55.
+- Main battle tanks: an angled frontal armour slab, composite armour on turret front and sides, a rear bustle; bolt-on reactive tile boxes along the hull sides.
+- Smoke-grenade launcher clusters on the turret sides, machine guns at the hatches.
+- WWII tanks carried Zimmerit: a ridged or waffle-patterned paste coat. Field vehicles get so dirty the camouflage disappears; finishes avoid shine.
+- Studied: M1 Abrams and its TUSK kit; Panther / Tiger / StuG with Zimmerit; CARC paint standards.
 
 **Pitfalls.** Gloss; saturated colours; sci-fi glow lines.
 
@@ -274,6 +311,12 @@ Faces differ in value because they face different ways: warm key light, cool amb
 
 **Detail budget.** L 15-35 / M 35-55 / S 10-40; bolts ≤ 3%; bare check off.
 
+**Part kit (`ctx.kit`).** Panels `facet` (corner 0.25, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `none`, joint `cube`, vent `bold`, light `cube`, pipe `none`, emblem `none`, greeble density 0.0.
+- Blocky and simple while keeping the basic shape; a few connected points per form.
+- Detail goes to the important objects (characters), backgrounds stay minimal.
+- Polygons cannot represent curves: keep every surface a flat facet.
+- Studied: Super Mario 64; Superhot; Totally Accurate Battle Simulator.
+
 **Pitfalls.** Smooth shading over low geometry; many tiny parts.
 
 ## cel_anime
@@ -298,6 +341,12 @@ uses a 3-step ramp and outlines.
 
 **Detail budget.** L 6-15 / M 30-50 / S 35-60; bolts ≤ 8%.
 
+**Part kit (`ctx.kit`).** Panels `round` (corner 0.25, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `none`, joint `soft`, vent `bold`, light `bulb`, pipe `chrome`, emblem `star`, greeble density 0.1.
+- Jet Set Radio drew thicker outlines on stand-out objects; Wind Waker used oversized eyes as gameplay hints.
+- Guilty Gear Xrd: anime proportions, swappable parts instead of deforming one model, and shading that ignores environment light so facets never show.
+- Shading is quantized into a few bands; details are few and legible.
+- Studied: Jet Set Radio; The Legend of Zelda: The Wind Waker; Okami; Guilty Gear Xrd.
+
 **Pitfalls.** Realistic metal; dense small parts that fill with outline ink.
 
 ## ligne_claire
@@ -320,6 +369,12 @@ black outlines, flat colours without gradients, surreal pastel palettes.
 shading, no gloss, no metal; a white highlight dot on round parts at most.
 
 **Detail budget.** L 5-15 / M 30-50 / S 35-60; bolts ≤ 10%.
+
+**Part kit (`ctx.kit`).** Panels `chamfer` (corner 0.1, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `dome`, joint `pin`, vent `slats`, light `flat`, pipe `plain`, emblem `badge`, greeble density 0.25.
+- Tintin / Blake and Mortimer: cartoon characters against carefully researched, realistic machines and backgrounds.
+- Clear lines of even weight, no hatching, flat colour secondary to line, lit shadows.
+- Objects keep their real construction (rivets, hinges) but drawn cleanly and sparsely.
+- Studied: The Adventures of Tintin (The Blue Lotus); Blake and Mortimer; Alix; Yoko Tsuno.
 
 **Pitfalls.** Gradients, glossy reflections, dark saturated palettes.
 
@@ -345,7 +400,68 @@ low metalness.
 
 **Detail budget.** L 8-20 / M 30-50 / S 30-55; bolts ≤ 12%.
 
+**Part kit (`ctx.kit`).** Panels `chamfer` (corner 0.3, split (1, 1), 1 layer(s)), edge `chrome`, inset `none`; fastener `dome`, joint `ball`, vent `bold`, light `bulb`, pipe `chrome`, emblem `badge`, greeble density 0.15.
+- World of Warcraft: a blend of cartoon, fantasy art and realism; Arcane: 3D frames that read like hand-painted concept art.
+- Chunky oversized trims and rivets, soft painted edges instead of ink lines, light painted into the texture.
+- Exaggerated proportions: big shoulders, hands and weapons.
+- Studied: World of Warcraft; Arcane.
+
 **Pitfalls.** Thin sharp plates; realistic noise; cold desaturated palettes.
+
+## dark_fantasy
+
+**What it is.** Grim, realistic dark fantasy as in soulslike games and Diablo: Gothic ruins,
+blackened iron, worn plate armour, candles in the dark. Realistic scale and materials, darker and
+more decayed than `hard_surface_real`.
+
+**Form (any subject)**
+- Real-world proportions and tall, vertical silhouettes: pointed arches, buttresses, spires,
+  pinnacles, statues on plinths, long blades and polearms.
+- Gothic vocabulary for architecture: pointed (lancet) arches, rib vaults, flying buttresses,
+  traceried windows, crockets and finials on the tops; thick walls with deep reveals.
+- Plate armour logic for anything armoured (knights, golems, doors, chests): layered plates with
+  articulated lames at the joints, fluted ridges that stiffen the plate, round rivet heads,
+  straps and buckles; mail or cloth showing between plates.
+- Decay is the main detail: chipped edges and missing stones (cut corners and leave gaps), broken
+  statues, cracked slabs, rubble at the base, roots and moss, rusted chains and torn cloth hanging
+  under gravity, candle clusters with melted wax, skulls and bones as scale cues.
+- Small bevels (5 mm, 2 segments): edges read sharp but worn, not chunky.
+
+**Applied to**
+- *Characters and creatures:* gaunt or massive, never cute; armour over cloth; creatures with
+  bone, horn and exposed sinew; long limbs and claws.
+- *Buildings:* chapels, crypts, keeps, ruined towers, bridges, graveyards, shrines.
+- *Props:* weapons, altars, coffins, candelabra, cages, gallows, banners.
+
+**Colour and materials.** Desaturated stone grey `primary`, weathered wood/leather `secondary`,
+near-black soot `dark`, blackened steel `metal` (metallic, rough 0.45), a deep blood-red `accent`
+for cloth and wax seals, `bone`, tarnished `gold`, warm `glow` for candles and embers. Mostly
+rough and matte; light comes from one warm source against cold dark surroundings.
+
+**Detail budget.** L 4-14 / M 25-45 / S 45-70; bolts/rivets ≤ 10%.
+
+**Part kit (`ctx.kit`).** Panels `chamfer` (corner 0.1, split (1, 2), 2 layers), edge `rivets`, inset `flute`; fastener `dome`, joint `hinge`, vent `slats`, light `bulb`, pipe `plain`, emblem `badge`, greeble density 0.25.
+- Dark fantasy is horror's "aesthetic" cousin (Stableford); FromSoftware's Demon's Souls, Dark Souls, Bloodborne and Elden Ring are its best-known games; Berserk its best-known manga.
+- Dark Souls: gloomy, decrepit environments and cycles of fire and its extinguishing. Elden Ring: former settlements as ruined, dungeon-like places. Bloodborne: a decrepit Gothic, Victorian city modelled on real Romanian and Czech architecture. Diablo IV: "a medieval city", war-ravaged ruins.
+- Gothic architecture: pointed arches, rib vaults, flying buttresses, large traceried windows.
+- Plate armour: articulated lames for flexible joints; fluting both decorates and stiffens the plate (Maximilian armour).
+- Studied (Wikipedia): Dark fantasy, Demon's Souls, Dark Souls, Bloodborne, Elden Ring, Diablo IV, Blasphemous, Berserk, Gothic architecture, Plate armour. No free downloadable reference model of this style was found (see style_references.md).
+
+**Pitfalls.** Cute or chunky proportions; thick bevels; clean new surfaces; saturated colours
+everywhere; uniform lighting; symmetric perfect ruins (break things unevenly).
+
+**Surface (learned from the gallery chapel).** Flat single-colour stone reads as plastic here,
+however good the forms. Every big stone or iron surface needs two of these three:
+- *Tone breakup:* split masses into blocks or courses and alternate `primary` / `secondary` /
+  `dark` (soot at the base, under arches, inside openings); never one colour per wall.
+- *Relief:* `ctx.texture(part, "rock")` or `"cliff_strata"` on 2-6 hero masses (cliff, broken wall
+  end, plinth), `"rust_pitting"` / `"hammered_metal"` on iron, `"skin_wrinkle"` / `"scales"` on
+  creatures. The palette's `bump` gives the rest pores in Cycles renders (export with `--bake` to
+  keep them in the glb). Displace is heavy: keep each zone under ~150k faces (the build report warns).
+- *Growth and grime:* `ctx.texture(part, "moss_cover", where=up-facing)` on tops and ledges,
+  rubble and bones at bases, drips of wax, chains and cloth hanging under gravity.
+Lighting is dark: give the focal object (a statue, a creature's head) a warm `glow` near it or
+place it where the key light reaches; otherwise it vanishes in the Cycles render.
 
 ## animated_film
 
@@ -367,6 +483,12 @@ soft light.
 Glossy plastic and believable clean metal; warm key, cool rim light.
 
 **Detail budget.** L 10-25 / M 30-50 / S 25-50; bolts ≤ 8%; bare check off.
+
+**Part kit (`ctx.kit`).** Panels `round` (corner 0.3, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `dome`, joint `soft`, vent `bold`, light `bulb`, pipe `chrome`, emblem `badge`, greeble density 0.2.
+- Toy Story: 400 models; characters sculpted in clay first; the spacesuit drew on Apollo suits and action figures; 212 of Woody's 723 controls were in the face.
+- Believable wear is designed in: banged-up doors, scuffed floors.
+- Appealing simplified shapes; avoid near-human realism (uncanny valley).
+- Studied: Toy Story; Spider-Man: Into the Spider-Verse.
 
 **Pitfalls.** Sharp hard-surface noise; muddy multi-colour palettes.
 
@@ -396,6 +518,12 @@ subsurface so edges glow slightly); "metal" is painted silver plastic.
 **Detail budget.** L 20-45 / M 30-55 / S 5-30; bolts ≤ 2%; bare check off. Often 15-40 parts
 per zone.
 
+**Part kit (`ctx.kit`).** Panels `pillow` (corner 0.45, split (1, 1), 1 layer(s)), edge `none`, inset `decal`; fastener `none`, joint `peg`, vent `none`, light `dot`, pipe `none`, emblem `printed`, greeble density 0.0.
+- Designer toys (Bearbrick, Munny, Dunny, Qee): one standard mould reused, with the theme in the paint (deco), not the sculpt.
+- A Bearbrick has nine separable parts (head, torso, hips, arms, hands, legs) and eight joints: simple cylinder pegs between soft masses.
+- Rotocast PVC or resin with automotive paint; stubby limbs, pot belly, big head.
+- Studied: Dunny; Munny; Be@rbrick; Qee.
+
 **Pitfalls.** Any hard-surface greeble; sharp edges; more than four colours.
 
 ## clay
@@ -416,6 +544,12 @@ per zone.
 sheen, rough 0.7-0.9); no metal shine.
 
 **Detail budget.** L 15-35 / M 35-55 / S 10-35; bolts ≤ 5%; bare check off.
+
+**Part kit (`ctx.kit`).** Panels `lump` (corner 0.4, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `none`, joint `soft`, vent `bold`, light `bulb`, pipe `none`, emblem `none`, greeble density 0.0.
+- Wallace and Gromit: simple deformable silhouettes; Gromit has no mouth and acts with his brow; a dog was chosen because it was easier to make in Plasticine.
+- Characters sit on wire / ball-and-socket armatures; features use silicone and resin parts.
+- Plasticine never hardens: fingerprints and small imperfections are the look.
+- Studied: Wallace & Gromit.
 
 **Pitfalls.** Thin plates, sharp edges, metallic shine, perfect symmetry.
 
@@ -438,6 +572,12 @@ sheen, rough 0.7-0.9); no metal shine.
 
 **Detail budget.** L 10-30 / M 30-50 / S 20-50; bolts ≤ 5%; bare check off.
 
+**Part kit (`ctx.kit`).** Panels `box` (corner 0.0, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `none`, joint `cube`, vent `printed`, light `cube`, pipe `none`, emblem `none`, greeble density 0.0.
+- Minecraft: cubes on a 1x1 grid drawn as polygon cubes; each voxel holds one colour.
+- Vehicle games built from voxels plus a few premade components (Robocraft).
+- Never rotate voxels off the grid: it aliases badly.
+- Studied: Minecraft; 3D Dot Game Heroes; Cube World; C&C Tiberian Sun / Red Alert 2 vehicles; Robocraft; Teardown.
+
 **Pitfalls.** Relying on rotated or round parts; details below one cell.
 
 ## ps1
@@ -457,6 +597,12 @@ vertices, dithering and fog.
 from display: the viewer renders at low resolution with vertex snapping and fog.
 
 **Detail budget.** L 15-35 / M 35-55 / S 10-35; bolts ≤ 5%.
+
+**Part kit (`ctx.kit`).** Panels `box` (corner 0.0, split (1, 1), 1 layer(s)), edge `none`, inset `decal`; fastener `none`, joint `cube`, vent `printed`, light `flat`, pipe `plain`, emblem `printed`, greeble density 0.1.
+- PlayStation era (1995-2000): about 90,000 textured Gouraud-shaded polygons per second, 1 MB of video memory, affine textures that warp, no filtering, wobbling vertices.
+- Detail lives in small textures and painted decals, not geometry; few, large polygons.
+- Large polygons near the camera were subdivided to hide warping.
+- Studied: Tomb Raider; Final Fantasy VII; Wipeout; Crash Bandicoot; Tekken; Resident Evil; Metal Gear Solid.
 
 **Pitfalls.** High-res bevels and small parts; clean modern PBR.
 
@@ -481,6 +627,12 @@ rough 0.25); painted parts carry a clear coat. A warm bulb `glow`.
 
 **Detail budget.** L 10-25 / M 30-50 / S 25-50; bolts ≤ 12%; bare check off.
 
+**Part kit (`ctx.kit`).** Panels `sheet` (corner 0.2, split (1, 1), 1 layer(s)), edge `rolled`, inset `decal`; fastener `tab`, joint `tab`, vent `printed`, light `dot`, pipe `chrome`, emblem `printed`, greeble density 0.1.
+- 1950s tinplate robots and cars (Marx, Japanese makers): sheets lithographed while flat, then die-formed and joined with small bent tabs.
+- All markings (dials, rivets, windows, panel lines) are printed, not modelled.
+- Rolled edges, pressed bulges, wind-up keys and battery boxes.
+- Studied: Robby the Robot tin toy; Mr. Atomic; Marx toys; 1950s Japanese tin toys.
+
 **Pitfalls.** Grimy weathering; dense modern greebles; matte finish.
 
 ## steampunk
@@ -504,6 +656,12 @@ panels, `leather` straps (sheen), verdigris accents, amber glass. Separate the m
 
 **Detail budget.** L 3-12 / M 20-40 / S 55-80; bolts unlimited.
 
+**Part kit (`ctx.kit`).** Panels `round` (corner 0.12, split (2, 1), 1 layer(s)), edge `rivets`, inset `none`; fastener `brass`, joint `gear`, vent `porthole`, light `porthole`, pipe `flanged`, emblem `gear`, greeble density 0.7.
+- Technology as the 19th century imagined it: Verne's Nautilus is a long cylinder with conical ends; screen versions add tumblehome hulls, rounded deckhouses, girderwork.
+- Polished brass, iron, wood and leather; cogs, portholes, gauges; no chrome.
+- Hulls stay simple; density goes into machinery and interiors.
+- Studied: Nautilus (Verne, and the 1954/1969 films); Paris Metro Arts et Metiers station; TARDIS 1976 console room.
+
 **Pitfalls.** Decorative gears without function; saturated colours; everything one brown.
 
 ## cyberpunk
@@ -524,6 +682,12 @@ panels, `leather` straps (sheen), verdigris accents, amber glass. Separate the m
 (cyan `glow`, magenta `glow2`/`accent`), wet glossy highlights.
 
 **Detail budget.** Default hard-surface tiers.
+
+**Part kit (`ctx.kit`).** Panels `slab` (corner 0.1, split (2, 2), 1 layer(s)), edge `glow`, inset `decal`; fastener `hex`, joint `bellows`, vent `glow`, light `neon`, pipe `bundle`, emblem `sign`, greeble density 0.8.
+- Blade Runner: flying cars, a dominating corporate tower, animated billboards; a high-tech but decaying future.
+- Ghost in the Shell: streets based on Hong Kong, countless signs; neck ports on bodies.
+- Dense street clutter, cables and signage; avoid utopian gleam.
+- Studied: Blade Runner (spinner, Tyrell building); Akira; Ghost in the Shell.
 
 **Pitfalls.** Warm colours; large glowing panels; more than two neon hues.
 
@@ -547,6 +711,12 @@ one small accent colour on the key control.
 
 **Detail budget.** L 15-40 / M 30-55 / S 10-35; bolts ≤ 1%; bare check off.
 
+**Part kit (`ctx.kit`).** Panels `round` (corner 0.08, split (1, 1), 1 layer(s)), edge `none`, inset `none`; fastener `none`, joint `pin`, vent `dots`, light `dot`, pipe `none`, emblem `logo`, greeble density 0.0.
+- Braun under Dieter Rams: the SK 4 radiogram (1956) stopped appliances looking like furniture; T3 radio, ET66 calculator, the cylinder lighter.
+- Austere rectilinear bodies and cylinders; speaker holes as a regular dot grid; one accent colour on a control.
+- 'As little design as possible': no decoration, nothing fashionable.
+- Studied: Braun SK 4, T2, T3, ET66; Vitsoe 606 shelving (Dieter Rams).
+
 **Pitfalls.** Decoration; several accents; visible screws.
 
 ## art_deco
@@ -568,6 +738,12 @@ warm glow behind glass; trims glossy (rough 0.08-0.25).
 
 **Detail budget.** L 6-15 / M 30-50 / S 35-60; bolts ≤ 6%.
 
+**Part kit (`ctx.kit`).** Panels `stepped` (corner 0.0, split (1, 1), 3 layer(s)), edge `chrome`, inset `flute`; fastener `none`, joint `pin`, vent `speedlines`, light `porthole`, pipe `chrome`, emblem `sunburst`, greeble density 0.1.
+- Chrysler Building (1930): setbacks on many floors, a stainless crown ribbed in a sunburst, eagles and radiator-cap ornaments; flush windows, aluminium spandrels.
+- Streamline Moderne: rounded corners, long horizontals, horizontal grooves (speed lines), porthole windows, raked grilles, chrome hardware, polished surfaces.
+- Deco ornament concentrates at the crown, entrance and corners; streamline strips it.
+- Studied: Chrysler Building; Julian Medical Building; Chrysler Airflow; Pioneer Zephyr.
+
 **Pitfalls.** Asymmetry; random greebles; matte industrial finish.
 
 ## hologram
@@ -587,13 +763,31 @@ Fresnel, scanlines and edge lines.
 
 **Detail budget.** Default hard-surface tiers.
 
+**Part kit (`ctx.kit`).** Panels `box` (corner 0.0, split (1, 1), 1 layer(s)), edge `wire`, inset `none`; fastener `none`, joint `pin`, vent `slats`, light `dot`, pipe `plain`, emblem `none`, greeble density 0.2.
+- Tron (1982): figures and vehicles as glowing outlines on black, built from 'a neon line'; factions told apart by colour.
+- A real hologram is a volume with parallax, visible only when lit right.
+- Shape reads through edges and silhouette, not surface detail.
+- Studied: Tron (1982); Tron: Legacy.
+
 **Pitfalls.** Designs that rely on colour differences; clustered tiny parts.
 
 ---
 
+## Measured reference models
+
+`references/style_references.md` holds measurements of 34 freely licensed reference models
+(part counts, size tiers, flat vs smooth shading, materials, proportions) per style, and which
+styles have no free reference. `hm.py ref <file.glb|.gltf|.vrm|.vox> --style <preset>` measures
+another model the same way and compares it with the preset's targets.
+
 ## Sources
 
 Research notes behind the presets (paraphrased; techniques only):
+
+- Part kits (v0.8): Wikipedia articles on each style and on the works listed under "Studied" in
+  every section (56 of 58 pages read; "Used future" and "Cassette futurism" were unavailable).
+  Facts were reduced to construction rules - how plates are made, joined and finished - never to
+  a copy of a named design.
 
 - Hard-surface workflow and manufacturing logic: 80.lv "Hard surface modeling tips and tricks";
   GarageFarm "Hard Surface Modeling in Blender".

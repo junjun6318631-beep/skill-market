@@ -16,6 +16,7 @@ Finish passes (model.json "finish") additionally see every assembled part:
 """
 import fnmatch
 
+import bmesh
 import bpy
 from mathutils import Vector, Matrix
 
@@ -155,7 +156,110 @@ def zone_parts(ctx, zid):
     return find(ctx, zone=zid)
 
 
+COVER_WORDS = ("scale", "scute", "shingle", "feather", "tile", "plate", "belly", "crest", "spike",
+               "spine", "spur", "claw", "talon", "barb", "scar", "wound", "collar", "ridge")
+
+
+def bare_spots(ctx, parts, spacing, is_cover=None, occluders=None, min_size=0.0, seed_pts=None):
+    """Spots where a covering (scales, shingles, fur tufts, moss) is missing: points on the
+    surfaces of `parts` that are on the outside (no other part in front of them) and have no
+    covering part within ~0.7 * spacing. Returns [(point, normal, part)], spaced ~spacing apart.
+    is_cover(ob) says which parts count as covering (default: their name has a word of
+    COVER_WORDS); occluders (default: every assembled part) hide spots. Finish passes only.
+    Typical use: cover the seams between zones, where each builder stopped short of its bbox.
+
+        for p, n, ob in ctx.bare_spots(body_parts, 0.15):
+            scale(ctx, p, n, tailward(p), 0.18)
+    """
+    import math
+    import random
+    from mathutils.bvhtree import BVHTree
+    is_cover = is_cover or (lambda ob: any(w in ob.name.split(".")[1] for w in COVER_WORDS)
+                            if ob.name.count(".") >= 2 else False)
+    occ = occluders if occluders is not None else _all(ctx)
+    dg = bpy.context.evaluated_depsgraph_get()
+    verts, polys, owner = [], [], []
+    cell = spacing * 0.7
+    grid = {}
+
+    def key(p):
+        return (int(math.floor(p[0] / cell)), int(math.floor(p[1] / cell)), int(math.floor(p[2] / cell)))
+
+    def near_cover(p):
+        k = key(p)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    for q in grid.get((k[0] + dx, k[1] + dy, k[2] + dz), ()):
+                        if (q - p).length < cell:
+                            return True
+        return False
+
+    def mark(p):
+        grid.setdefault(key(p), []).append(p.copy())
+
+    for ob in occ:
+        if ob.type != "MESH" or not ob.data.polygons:
+            continue
+        mw = ob.matrix_world
+        cov = is_cover(ob)
+        o = len(verts)
+        verts += [mw @ v.co for v in ob.data.vertices]
+        for pl in ob.data.polygons:
+            polys.append([o + i for i in pl.vertices])
+            owner.append(ob)
+            if cov:
+                mark(mw @ pl.center)
+    tree = BVHTree.FromPolygons(verts, polys)
+    rng = random.Random(7)
+    out = []
+    for ob in parts:
+        if ob.type != "MESH" or is_cover(ob) or max(ob.dimensions) < min_size:
+            continue
+        ev = ob.evaluated_get(dg)
+        me = ev.to_mesh()
+        mw = ob.matrix_world
+        bm = bmesh.new()
+        try:
+            bm.from_mesh(me)
+            bm.transform(mw)
+            # lofts and hand-made meshes may have inward faces: make normals point outward
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            for f in bm.faces:
+                if not f.is_valid:
+                    continue
+                vs = [v.co.copy() for v in f.verts]
+                area = 0.0
+                for i in range(1, len(vs) - 1):
+                    area += (vs[i] - vs[0]).cross(vs[i + 1] - vs[0]).length / 2
+                k = area / (spacing * spacing)
+                n_s = int(k) + (1 if rng.random() < k - int(k) else 0)
+                if not n_s:
+                    continue
+                nrm = f.normal.normalized()
+                for _ in range(n_s):
+                    a, b = rng.random(), rng.random()
+                    if a + b > 1:
+                        a, b = 1 - a, 1 - b
+                    t = rng.randrange(1, len(vs) - 1)
+                    p = vs[0] + (vs[t] - vs[0]) * a + (vs[t + 1] - vs[0]) * b
+                    loc, hn, idx, d = tree.ray_cast(p + nrm * spacing * 2, -nrm, spacing * 3)
+                    if loc is None or (loc - p).length > spacing * 0.35 or is_cover(owner[idx]):
+                        continue
+                    if near_cover(loc):
+                        continue
+                    if hn.dot(nrm) < 0:
+                        hn = -hn
+                    mark(loc)
+                    out.append((loc, hn, ob))
+        finally:
+            bm.free()
+            ev.to_mesh_clear()
+    return out
+
+
 def install(cls):
+    cls.bare_spots = bare_spots
     cls.surface_top = surface_top
     cls.surface_below = surface_below
     cls.contact = contact

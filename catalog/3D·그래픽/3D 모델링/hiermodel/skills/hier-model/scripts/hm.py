@@ -2,10 +2,10 @@
 """hm - hierarchical modelling pipeline CLI (runs on plain Python; launches Blender).
 
   hm.py doctor                         find Blender / bpy
-  hm.py styles [id] [--json]           list the 20 style presets / show one
+  hm.py styles [id] [--json]           list the 21 style presets / show one
   hm.py materials [name]               physical material library (glass, metals, skin, ...)
   hm.py textures [name]                texture recipes: which method (fuse/displace/scatter/bump) per surface
-  hm.py init <dir> [--name N] [--example [spider_bot|tendon]] [--style id]   new model folder
+  hm.py init <dir> [--name N] [--example [spider_bot|tendon|quadruped]] [--style id]   new model folder
   hm.py validate <dir> [--strict]      check the spec (bboxes, budgets, anchors, mirrors)
   hm.py tree <dir>                     zone hierarchy with budgets and build status
   hm.py tasks <dir> [--json]           leaf zones to hand to zone-builder agents
@@ -14,7 +14,7 @@
   hm.py build <dir> [all] [-j 2] [--force]      every out-of-date zone, wave by wave (rests_on order)
   hm.py build <dir> <group> --children          the leaves of a group zone
   hm.py build <dir> <finish_id>                 one finish pass over the (cached) assembled zones
-  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b] [--preset id]
+  hm.py assemble <dir> [--render] [--views ...] [--res 640] [--export glb,blend,html] [--only a,b] [--exclude ids,globs --tag t] [--preset id]
                        [--no-cache]             reuses cached zones (out/zones/*.parts.blend) whose hash matches
   hm.py selftest [--quick] [--keep]             build the examples and check the pipeline end to end
   hm.py viewer <dir> [--out file.html] [--preset id] [--no-build]   self-contained 3D viewer with a style panel
@@ -63,7 +63,7 @@ def find_blender():
     return None, None
 
 
-def run_blender(args, timeout=1800, fatal=True):
+def run_blender(args, timeout=None, fatal=True):
     kind, path = find_blender()
     if not kind:
         sys.exit("Blender not found. Run `hm.py doctor` for install options.")
@@ -72,6 +72,7 @@ def run_blender(args, timeout=1800, fatal=True):
         cmd = [path, "-b", "--factory-startup", "-noaudio", "--python-exit-code", "1", "-P", runner, "--"] + args
     else:
         cmd = [path, runner] + args
+    timeout = timeout or int(os.environ.get("HM_TIMEOUT", "3600"))     # big models: raise HM_TIMEOUT
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     rep = None
     for line in r.stdout.splitlines():
@@ -118,26 +119,33 @@ BLANK = {
 }
 
 EXAMPLES = {"spider_bot": "1200-part realistic horror spider robot (hard surface, shared leg builder)",
-            "tendon": "tempura rice bowl (food: coat batter, loft eggplant, radial copies, 2600 rice grains)"}
+            "tendon": "tempura rice bowl (food: coat batter, loft eggplant, radial copies, 2600 rice grains)",
+            "quadruped": "49-part lizard-like creature, the rigging example (skinned body, neck, tail, 4 legs)"}
 
 
 def cmd_init(a):
-    """New model folder. --example [spider_bot|tendon] copies a bundled example (spec, shared.py, zones)."""
+    """New model folder. --example [spider_bot|tendon|quadruped] copies a bundled example (spec, shared.py, zones)."""
     import shutil
     os.makedirs(os.path.join(a.dir, "zones"), exist_ok=True)
     p = os.path.join(a.dir, "model.json")
     if os.path.exists(p) and not a.force:
         sys.exit(f"{p} exists (use --force to overwrite)")
     if a.example:
-        if a.example not in EXAMPLES:
-            sys.exit(f"unknown example '{a.example}': " + ", ".join(EXAMPLES))
-        EXAMPLE_DIR = os.path.join(SKILL_DIR, "examples", a.example)
+        gal = sorted(d for d in os.listdir(os.path.join(SKILL_DIR, "gallery"))
+                     if os.path.exists(os.path.join(SKILL_DIR, "gallery", d, "model.json")))
+        if a.example.startswith("gallery/") and a.example[8:] in gal:
+            EXAMPLE_DIR = os.path.join(SKILL_DIR, a.example)
+        elif a.example in EXAMPLES:
+            EXAMPLE_DIR = os.path.join(SKILL_DIR, "examples", a.example)
+        else:
+            sys.exit(f"unknown example '{a.example}': " + ", ".join(list(EXAMPLES) + ["gallery/" + g for g in gal]))
         with open(os.path.join(EXAMPLE_DIR, "model.json"), encoding="utf-8") as f:
             data = json.load(f)
         for fn in os.listdir(os.path.join(EXAMPLE_DIR, "zones")):
             if fn.endswith(".py"):
                 shutil.copy(os.path.join(EXAMPLE_DIR, "zones", fn), os.path.join(a.dir, "zones", fn))
-        shutil.copy(os.path.join(EXAMPLE_DIR, "shared.py"), os.path.join(a.dir, "shared.py"))
+        if os.path.exists(os.path.join(EXAMPLE_DIR, "shared.py")):
+            shutil.copy(os.path.join(EXAMPLE_DIR, "shared.py"), os.path.join(a.dir, "shared.py"))
     else:
         data = json.loads(json.dumps(BLANK))
     if a.name:
@@ -178,6 +186,19 @@ def cmd_styles(a):
     t = st["tiers"]
     print(f"  bevel {st['bevel']} m x{st['bevel_segments']} seg, shape {st['shape']}, "
           f"tiers L{t['L']} M{t['M']} S{t['S']}, bolts/rivets max {st['fastener_max_pct']}%")
+    try:
+        from hmlib import style_kits as SK
+        kk = SK.KITS.get(a.id) or SK.BASE
+        pn = kk["panel"]
+        print(f"  part kit: panel {pn['form']} (corner {pn['corner']}, split {tuple(pn['split'])}, "
+              f"layers {pn.get('layers', 1)}, edge {pn['edge']}, inset {pn['inset']})")
+        print(f"            fastener {kk['fastener']}, joint {kk['joint']}, vent {kk['vent']}, "
+              f"light {kk['light']}, pipe {kk['pipe']}, emblem {kk['emblem']}, greeble {kk['greeble']}")
+        for n in kk.get("notes", []):
+            print(f"    - {n}")
+        print("  see it: hm.py kit-sheet --styles " + a.id + "   use it: ctx.kit.dress(frame) etc.")
+    except ImportError:
+        pass
     print(f"  guide: references/styles.md#{a.id}")
     return 0
 
@@ -225,6 +246,10 @@ def _load(d):
 def cmd_validate(a):
     spec = _load(a.dir)
     errs, warns = S.validate(spec, a.dir, a.strict)
+    if spec.get("rig") is not None:
+        from hmlib.rigging import plan as RPL
+        re_, rw = RPL.validate_rig(spec, os.path.abspath(a.dir))
+        errs, warns = list(errs) + re_, list(warns) + rw
     for e in errs:
         print("ERROR  ", e)
     for w in warns:
@@ -297,7 +322,8 @@ def zone_contract(spec, z):
     st = spec["style"]
     style = {"preset": st.get("preset"), "language": st.get("language", ""),
              "materials": sorted(st["palette"]), "shape": st.get("shape"), "tiers": st.get("tiers"),
-             "fastener_max_pct": st.get("fastener_max_pct"),
+             "fastener_max_pct": st.get("fastener_max_pct"), "subject": st.get("subject"),
+             "kit": _kit_line(st.get("kit")),
              "guide": f"references/styles.md#{st['preset']}" if st.get("preset") else "references/detailing.md"}
     return {
         "zone": zid, "path": "/".join(S.path_of(spec, zid)), "budget": S.budget_of(spec, zid),
@@ -306,7 +332,28 @@ def zone_contract(spec, z):
         "brief": z.get("brief", ""), "parent_briefs": [b for b in parent_briefs if b],
         "mirrored_by": [m["id"] for m in spec["zones"] if m.get("mirror_of") in S.path_of(spec, zid)],
         "rests_on": S.rests_on(spec, zid),
+        "proxy": z.get("proxy", []),
+        "rig": _rig_contract(spec, zid),
     }
+
+
+def _rig_contract(spec, zid):
+    if spec.get("rig") is None:
+        return None
+    from hmlib.rigging import plan as RPL
+    try:
+        return RPL.zone_contract(spec, zid)
+    except Exception as e:  # noqa: BLE001  (a broken rig block is reported by validate)
+        return {"error": str(e)}
+
+
+def _kit_line(k):
+    """Short description of the part kit a builder must use (ctx.kit.*)."""
+    if not k:
+        return None
+    p = k["panel"]
+    return (f"ctx.kit builds: panel {p['form']} edge {p['edge']} inset {p['inset']}; fastener {k['fastener']}; "
+            f"joint {k['joint']}; vent {k['vent']}; light {k['light']}; pipe {k['pipe']}; emblem {k['emblem']}")
 
 
 EST_BASE = 30000   # a builder reads the brief, api.md excerpts, writes code, 2-3 builds + renders
@@ -387,6 +434,7 @@ def build(ctx):
 
 
 TEMPLATE = '''"""Zone: {zid}   (path {path})
+Proxy (the planned mass you must fill; see hm.py blueprint): {proxy}
 Budget: {budget} parts   bbox min {bmin} max {bmax}
 Anchors (must line up with neighbours):
 {anchors}
@@ -400,8 +448,10 @@ from hmlib import detail as D
 
 def build(ctx):
     # 1. primary forms (big masses, 5-15 parts) - fill the bbox, respect anchors
-    # 2. secondary forms (plates, frames, joints) - split masses with panelize/trim
-    # 3. tertiary detail (bolts, vents, greebles, pipes) until ctx.remaining ~ 0
+    # 2. secondary forms in the STYLE's kit: ctx.kit.dress(frame) on each big face,
+    #    ctx.kit.joint(...) at hinges, ctx.kit.pipe([...]) for hoses/cables
+    # 3. tertiary detail: ctx.kit.vent / .light / .fastener / .emblem / .greeble until ctx.remaining ~ 0
+    #    (the kit decides their shape - rivets or hex bolts, portholes or slats - from model.json's style)
     pass
 '''
 
@@ -433,7 +483,7 @@ def cmd_new_zone(a):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8") as f:
         f.write(TEMPLATE.format(
-            zid=a.zone, path=c["path"], budget=c["budget"], bmin=c["bbox"]["min"], bmax=c["bbox"]["max"],
+            zid=a.zone, path=c["path"], proxy=json.dumps(c["proxy"])[:600] or "none", budget=c["budget"], bmin=c["bbox"]["min"], bmax=c["bbox"]["max"],
             anchors="\n".join(f"  {k}: {v}" for k, v in c["anchors"].items()) or "  (none)",
             conns="\n".join(f"  {n['my_anchor']} meets {n['meets']} at {n['at']}" for n in c["connections"]) or "  (none)",
             brief=c["brief"],
@@ -463,13 +513,23 @@ def _print_zone_report(rep):
             print(f"    {w['part']}  by {w['outside_by_m']} m")
     else:
         print("  all parts inside the zone bbox")
+    nf, np_ = rep.get("base_faces", 0), max(1, rep.get("parts", 1))
+    if nf > 150000:
+        print(f"  WARNING {nf} faces in this zone ({nf // np_} per part): the glb and viewer get heavy. "
+              "Use ctx.displace on a few hero surfaces with a smaller max_faces, bump/texture on the rest")
+    pr = rep.get("proxy")
+    if pr and "filled_pct" in pr:
+        warn = pr["filled_pct"] < 80 or pr["outside_pct"] > 15
+        print(f"  proxy: {pr['filled_pct']}% of the planned mass filled, {pr['outside_pct']}% of vertices outside it"
+              + ("  <- follow the blueprint: fill the proxy, stay near it" if warn else ""))
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
         tg = d.get("tier_targets") or {"L": [3, 12], "M": [20, 40], "S": [50, 75]}
         aim = " / ".join(f"{tg[k][0]}-{tg[k][1]}" for k in "LMS")
         print(f"  size tiers: large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~{aim}"
-              + (f", style {rep.get('preset')})" if rep.get("preset") else ")"))
+              + (f", style {rep.get('preset')})" if rep.get("preset") else ")")
+              + (f"  [{d['covering']} scales/shingles counted apart]" if d.get("covering") else ""))
         print(f"  bolts/rivets: {d.get('fastener_pct', 0)}% of parts")
         for h in d["hints"]:
             print(f"  hint: {h}")
@@ -485,10 +545,26 @@ def _print_zone_report(rep):
             if c["gap_mm"] > 2:
                 print("  hint: the zone floats above what it rests on - ctx.place_on(parts) drops it down")
         if c.get("stale"):
-            print(f"  WARNING {', '.join(c['stale'])} changed since its surface was saved: rebuild it, then this zone")
+            print(f"  WARNING {', '.join(c['stale'])} changed since its surface was saved (its code, shared.py, its model.json "
+                  "entry or the plugin changed). The contact numbers above use the old surface; assemble rebuilds "
+                  "it on its own. Only the orchestrator rebuilds it: a zone builder carries on")
     if rep.get("context"):
         n = sum(1 for v in rep["context"].values() if v == "built")
         print(f"  context: {len(rep['context'])} zones ({n} rebuilt, the rest from cache)")
+    br = rep.get("bones_review")
+    if br:
+        if br.get("error"):
+            print(f"  bones review failed: {br['error']}")
+        elif "mirrored" in br:
+            print(f"  bones: {br['mirrored']} mirrored")
+        elif not br.get("bones"):
+            print(f"  bones: none declared ({br.get('note', '')})")
+            for jp in (br.get("joint_parts") or [])[:6]:
+                print(f"    joint-looking: {jp['part']} at {tuple(jp['at'])}")
+        else:
+            print(f"  bones review: {br['ok']} ok, {br['warn']} warn  (out/rig_review.json)")
+        for w in (br.get("warnings") or [])[:12]:
+            print(f"    warn {w['text']}")
     if rep.get("render"):
         print(f"  render: {rep['render']}  (views: {rep['render_views']}; magenta = zone bbox + anchors)")
 
@@ -559,6 +635,12 @@ def cmd_assemble(a):
         args += ["--export", a.export]
     if a.only:
         args += ["--only", a.only]
+    if a.exclude:
+        args += ["--exclude", a.exclude]
+    if a.tag:
+        if not all(ch.isalnum() or ch in "-_" for ch in a.tag):
+            sys.exit("--tag: letters, digits, - and _ only")
+        args += ["--tag", a.tag]
     if a.preset:
         args += ["--preset", a.preset]
     if a.engine != "workbench":
@@ -569,6 +651,8 @@ def cmd_assemble(a):
         args += ["--max-faces", str(a.max_faces)]
     if a.bake:
         args += ["--bake", "--tex-budget", str(a.tex_budget)]
+    if a.rig or a.rig_poses:
+        args += _rig_args(a.rig_mode, a.rig_poses)
     fmts = [x for x in (a.export or "").split(",") if x]
     want_html = "html" in fmts
     fmts = [x for x in fmts if x != "html"]
@@ -604,6 +688,16 @@ def cmd_assemble(a):
     if cl:
         built = [z for z, v in cl.items() if v == "built"]
         print(f"cache: {len(cl) - len(built)} zones reused" + (f", rebuilt {', '.join(built)}" if built else ""))
+    sm = rep.get("seams") or []
+    if sm:
+        bad = [x for x in sm if not x.get("ok")]
+        print(f"seams: {len(sm) - len(bad)}/{len(sm)} joins closed" + ("" if not bad else ":"))
+        for x in bad:
+            if x.get("missing"):
+                print(f"  {x['a']} - {x['b']}: {x['missing']} has no parts within reach of the anchor")
+            else:
+                print(f"  {x['a']} - {x['b']}: gap {x['gap']:.3f} m between the two zones near the anchor "
+                      f"(surfaces {x['dist_a']:.2f} / {x['dist_b']:.2f} m from it) - move or extend one side")
     for zid, e in rep["errors"].items():
         print(f"  ERROR {zid}: {e}")
     if rep.get("bake"):
@@ -614,7 +708,7 @@ def cmd_assemble(a):
     if rep.get("faces"):
         fc = rep["faces"]
         print(f"faces: {fc['before_tris']} -> {fc['after_tris']} triangles in the export (budget {fc['max_tris']}, "
-              f"{fc['decimated']} meshes decimated)")
+              f"{fc['decimated']} meshes decimated, bevels dropped on {fc.get('bevels_dropped', 0)} small parts)")
     d = rep.get("detail") or {}
     if d:
         t = d["size_tiers_pct"]
@@ -623,13 +717,158 @@ def cmd_assemble(a):
         print(f"size tiers (per zone, summed): large {t['L']}%  medium {t['M']}%  small {t['S']}%  (aim ~{aim})")
         for h in d["hints"]:
             print(f"hint: {h}")
+    if rep.get("excluded") is not None:
+        print(f"excluded: {rep['excluded']} parts ({a.exclude})")
     if rep.get("render"):
         print(f"render: {rep['render']} (views: {rep['render_views']})")
+    _print_rig(rep, a.dir)
     for e in rep.get("exports", []):
         print(f"exported: {e}")
     if want_html and not rep["errors"]:
-        print(f"exported: {write_viewer(a.dir, preset=a.preset or None)}")
+        if a.tag:
+            nm = _load(a.dir).get("name", "model")
+            g = os.path.join(a.dir, "out", f"{nm}_{a.tag}.glb")
+            print(f"exported: {write_viewer(a.dir, preset=a.preset or None, glb=g, out=os.path.join(a.dir, 'out', f'{nm}_{a.tag}_viewer.html'))}")
+        else:
+            print(f"exported: {write_viewer(a.dir, preset=a.preset or None)}")
     return 0 if not rep["errors"] else 1
+
+
+# ------------------------------------------------------------------ rigging
+def _rig_args(mode="auto", rig_poses=False, posecheck=True):
+    args = ["--rig"]
+    if mode and mode != "auto":
+        args += ["--rig-mode", mode]
+    if rig_poses:
+        args.append("--rig-poses")
+    if not posecheck:
+        args.append("--no-posecheck")
+    return args
+
+
+def _print_rig(rep, d, limit=40):
+    """The rig and pose-check lines of a runner report (assemble --rig, rig, posecheck)."""
+    rg = rep.get("rig")
+    if not rg:
+        return
+    if rg.get("error"):
+        print(f"rig: ERROR {rg['error']}")
+        return
+    for e in rg.get("errors", []):
+        print(f"rig: ERROR {e}")
+    for w in rg.get("plan_warnings", []):
+        print(f"rig warning: {w}")
+    for n in rg.get("notes", [])[:12]:
+        print(f"rig note: {n}")
+    pc = rep.get("posecheck")
+    if not pc:
+        if not rg.get("errors"):
+            b = rg.get("binds", {})
+            print(f"rig: {rg.get('bone_summary', '')} · " + " · ".join(f"{v} {k}" for k, v in b.items())
+                  + f"  ({rg.get('mode')}) · rest drift {rg.get('rest_drift_mm', 0):.3f} mm")
+        return
+    if pc.get("error"):
+        print(f"posecheck: ERROR {pc['error']}")
+        return
+    lines = pc.get("text") or []
+    fails = [l for l in lines if l.startswith("  FAIL")]
+    for l in lines:
+        if l.startswith("  FAIL"):
+            continue
+        print(l)
+    for l in fails[:limit]:
+        print(l)
+    if len(fails) > limit:
+        print(f"  ... {len(fails) - limit} more in out/posecheck.json")
+    if pc.get("clip_frames"):
+        print(f"pose clip: hm_pose_test, {pc['clip_frames']} frames (frame 0 = rest)")
+
+
+def _rig_runner(a, extra, report_name, posecheck=True, views="front,left,iso", export=""):
+    args = ["assemble", os.path.abspath(a.dir), "--views", views, "--res", str(getattr(a, "res", 640)),
+            "--report-name", report_name, "--tag", "rig"]
+    if getattr(a, "render", False):
+        args.append("--render")
+    if export:
+        args += ["--export", export]
+    args += _rig_args(getattr(a, "mode", "auto"), getattr(a, "rig_poses", False), posecheck)
+    return run_blender(args + extra)
+
+
+def cmd_rig(a):
+    """Rig the built zones: armature + binding, exported with a skeleton. --tree / --review read
+    caches only (no Blender)."""
+    spec = _load(a.dir)
+    from hmlib.rigging import plan as RPL
+    if a.tree:
+        plan = RPL.build_plan(spec, os.path.abspath(a.dir))
+        print(f"rig ({plan['mode']}, root {plan['root_zone']}): {len(plan['bones'])} bones")
+        for l in RPL.tree_text(plan):
+            print(l)
+        missing = [z["id"] for z in S.build_leaves(spec)
+                   if not os.path.exists(os.path.join(a.dir, "out", "zones", f"{z['id']}.bones.json"))]
+        if missing:
+            print(f"not built yet (their declared bones are missing): {', '.join(missing)}")
+        for w in plan["warnings"]:
+            print("warning", w)
+        for e in plan["errors"]:
+            print("ERROR  ", e)
+        return 1 if plan["errors"] else 0
+    if a.review:
+        from hmlib.rigging import review as RV
+        p = os.path.join(a.dir, "out", "rig_review.json")
+        if not os.path.exists(p):
+            print("no review yet: it runs at the end of every zone build (hm.py build <dir> <zone>)")
+            return 0
+        with open(p) as f:
+            data = json.load(f).get("zones", {})
+        nwarn = 0
+        for zid in sorted(data):
+            z = data[zid]
+            if z.get("mirrored") is not None:
+                print(f"{zid}: {z['mirrored']} bones mirrored")
+                continue
+            for i, l in enumerate(RV.text(z)):
+                print(f"{zid}: {l}" if i == 0 else f"  {l}")
+            nwarn += len(z.get("warnings", []))
+        print(f"review: {len(data)} zones, {nwarn} warnings (warnings only; the model is not changed)")
+        return 0
+    fmts = a.export or "glb"
+    rep, rc = _rig_runner(a, [], "rig.json", posecheck=not a.no_posecheck, export=fmts)
+    print(f"rigged {rep.get('model')}: {rep.get('total_parts')} parts, {rep.get('seconds')}s")
+    for zid, e in rep.get("errors", {}).items():
+        print(f"  ERROR {zid}: {e}")
+    _print_rig(rep, a.dir)
+    if rep.get("render"):
+        print(f"render: {rep['render']}")
+    for e in rep.get("exports", []):
+        print(f"exported: {e}")
+    rg = rep.get("rig") or {}
+    return 1 if rep.get("errors") or rg.get("error") or rg.get("errors") else 0
+
+
+def cmd_posecheck(a):
+    """Standard poses against the bound rig. Exit 1 when any pose fails (the only rig command that
+    does; assemble --rig and rig only warn)."""
+    extra = []
+    if a.only:
+        extra += ["--pose-only", a.only]
+    if a.joint:
+        extra += ["--joint", a.joint]
+    if a.poses:
+        extra += ["--poses", a.poses]
+    rep, rc = _rig_runner(a, extra, "posecheck.json", export="glb" if a.rig_poses else "")
+    for zid, e in rep.get("errors", {}).items():
+        print(f"  ERROR {zid}: {e}")
+    _print_rig(rep, a.dir, limit=a.limit)
+    for e in rep.get("exports", []):
+        print(f"exported: {e}")
+    pc = rep.get("posecheck") or {}
+    rg = rep.get("rig") or {}
+    if rep.get("errors") or rg.get("error") or rg.get("errors") or pc.get("error") or not pc:
+        return 1
+    print(f"report: {os.path.join(a.dir, 'out', 'posecheck.json')}")
+    return 1 if pc.get("failed") else 0
 
 
 # ------------------------------------------------------------------ viewer
@@ -657,6 +896,22 @@ def _viewer_styles():
     out = {}
     for pid, st in ST.STYLES.items():
         e = {k: st[k] for k in ("name_ko", "name_en", "viewer", "ko", "language")}
+        mood = (st.get("render") or {}).get("cycles") or {}
+        if mood:
+            # a style with its own Cycles lighting mood (dark moonlight, warm studio...) gets the
+            # same mood in the viewer, or the viewer shows a different model than the render
+            v = dict(e["viewer"])
+            L = dict(v.get("lights") or {})
+            k = mood.get("light_scale", 1.0)
+            if mood.get("key"):
+                L["key"] = mood["key"]
+            L["key_i"] = L.get("key_i", 1.6) * k
+            L["rim_i"] = L.get("rim_i", 0.9) * k
+            L["hemi_i"] = L.get("hemi_i", 0.9) * min(1.0, mood.get("strength", 0.35) / 0.35)
+            if mood.get("world"):
+                L["sky"] = mood["world"]
+            v["lights"] = L
+            e["viewer"] = v
         e["palette"] = _viewer_palette(S.resolve_style({"preset": pid})["palette"])
         out[pid] = e
     return out
@@ -697,7 +952,8 @@ def write_viewer(model_dir, preset=None, out=None, glb=None):
         "styles": vstyles, "order": ST.ORDER, "preset": pid, "initial": pid or "original",
         "language": spec["style"].get("language", ""),
         **VIEWER_TUNE,
-        "zone_names": {z["id"]: z.get("label") or z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
+        "zone_names": {**{z["id"]: z.get("label") or z["id"] for z in spec["zones"] if S.is_leaf(spec, z["id"])},
+                       **{f["id"]: f.get("label") or f["id"] for f in S.finishes(spec)}},
     }
     import gzip
     with open(glb, "rb") as f:
@@ -827,6 +1083,152 @@ def cmd_swatch(a):
     print(f"mean dE {mean:.1f}, worst {worst:.1f}; sheet {os.path.relpath(sp, a.dir)}, "
           f"renders {rep['cycles']} and out/swatch/viewer.png")
     return 0 if worst <= a.max_de else 1
+
+
+def cmd_ref(a):
+    """Measure reference models (.glb/.gltf/.vrm/.vox) and compare them with a style's targets:
+    how many parts, how big, flat or smooth, how many materials, textured or not."""
+    from PIL import Image, ImageDraw
+    from hmlib import styles as ST
+    out = os.path.abspath(a.out or "refs")
+    os.makedirs(out, exist_ok=True)
+    gl = [f for f in a.files if not f.lower().endswith(".vox")]
+    vox = [f for f in a.files if f.lower().endswith(".vox")]
+    models = {}
+    if gl:
+        rep, rc = run_blender(["refstat", out, "--res", str(a.res)] + [os.path.abspath(f) for f in gl], timeout=3600)
+        for k, e in rep["errors"].items():
+            print(f"ERROR {k}: {e}")
+        models.update(rep["models"])
+    for f in vox:
+        models[os.path.splitext(os.path.basename(f))[0]] = _vox_stats(f)
+    if not models:
+        return 1
+    st = ST.STYLES.get(a.style) if a.style else None
+    print(f"{'model':<26}{'parts':>6}{'tris':>9}{'tri/part':>9}  L/M/S        flat  mats tex  L/H   W/H")
+    for k, m in models.items():
+        if "voxels" in m:
+            print(f"{k:<26} voxel model: grid {m['grid']}, {m['voxels']} voxels, {m['colours']} colours "
+                  f"(grid cell = 1/{max(m['grid'])} of the largest side)")
+            continue
+        t = m["tiers_pct"]; pr = m["proportions"]
+        print(f"{k:<26}{m['parts']:>6}{m['tris']:>9}{m['tris_per_part_median']:>9}  {t['L']:>3}/{t['M']:>3}/{t['S']:>3}  "
+              f"{m['flat_pct']:>5}%{m['materials']:>5}{m['textured_materials']:>4}  {pr['length_over_height']:>5}{pr['width_over_height']:>6}")
+    if st:
+        t = st["tiers"]
+        print(f"style {a.style} aims at L {t['L']} / M {t['M']} / S {t['S']} %, flat={st['shape'].get('flat')}, "
+              f"max_verts={st['shape'].get('max_verts')}, voxel={st['shape'].get('voxel')}")
+    pngs = [(k, m["png"]) for k, m in models.items() if m.get("png") and os.path.exists(m["png"])]
+    if pngs:
+        S_ = 240; cols = min(6, len(pngs)); rows = (len(pngs) + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * S_, rows * (S_ + 18)), (24, 26, 30)); d = ImageDraw.Draw(sheet)
+        for i, (k, p) in enumerate(pngs):
+            r, c = divmod(i, cols)
+            sheet.paste(Image.open(p).convert("RGB").resize((S_, S_)), (c * S_, r * (S_ + 18) + 18))
+            d.text((c * S_ + 4, r * (S_ + 18) + 3), f"{k} ({models[k]['parts']} parts)", fill=(230, 230, 230))
+        sheet.save(os.path.join(out, "ref_sheet.jpg"), quality=85)
+        print(f"sheet: {os.path.join(out, 'ref_sheet.jpg')}")
+    with open(os.path.join(out, "ref_stats.json"), "w") as fh:
+        json.dump(models, fh, indent=1)
+    return 0
+
+
+def _vox_stats(path):
+    """MagicaVoxel .vox: grid size, voxel count, palette colours used (pure Python)."""
+    import struct
+    b = open(path, "rb").read()
+    out = {"grid": None, "voxels": 0, "colours": 0}
+    cols = set()
+
+    def walk(i, end):
+        while i + 12 <= end:
+            cid = b[i:i + 4]
+            n, m = struct.unpack("<ii", b[i + 4:i + 12])
+            body = b[i + 12:i + 12 + n]
+            if cid == b"SIZE" and out["grid"] is None:
+                out["grid"] = list(struct.unpack("<iii", body[:12]))
+            elif cid == b"XYZI":
+                k = struct.unpack("<i", body[:4])[0]
+                out["voxels"] += k
+                for j in range(k):
+                    cols.add(body[4 + 4 * j + 3])
+            if m:
+                walk(i + 12 + n, i + 12 + n + m)
+            i += 12 + n + m
+    walk(8, len(b))
+    out["colours"] = len(cols)
+    out["grid"] = out["grid"] or [0, 0, 0]
+    return out
+
+
+def cmd_blueprint(a):
+    """Draw and check the plan (zone proxies, boxes, anchors) before building. --built overlays
+    the geometry built so far (grey), to compare plan and result."""
+    from hmlib import blueprint as BP
+    spec = _load(a.dir)
+    errs, warns, info, data = BP.check(spec)
+    built = None
+    if a.built:
+        p = os.path.join(a.dir, "out", "silhouette.json")
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        rep, rc = run_blender(["silhouette", os.path.abspath(a.dir), p], timeout=3600)
+        for z, e in rep.get("errors", {}).items():
+            print(f"  (not built: {z})")
+        with open(p) as f:
+            built = json.load(f)
+    out = a.out or os.path.join(a.dir, "out", "blueprint.png")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    rig = None
+    if getattr(a, "rig", False):
+        from hmlib.rigging import plan as RPL
+        rig = RPL.build_plan(spec, os.path.abspath(a.dir))
+        nj = sum(1 for b in rig["bones"] if (b.get("joint") or {}).get("type", "fixed") != "fixed")
+        info = list(info) + [f"rig: {len(rig['bones'])} bones, {nj} moving joints"
+                             + ("" if any(b.get("declared") for b in rig["bones"]) else
+                                " (zone bones only: bones declared in zone code appear once zones are built)")]
+        warns = list(warns) + [f"rig: {w}" for w in rig["warnings"]]
+        errs = list(errs) + [f"rig: {e}" for e in rig["errors"]]
+    BP.draw(spec, data, out, px=a.px, built=built, rig=rig)
+    for l in info:
+        print(l)
+    ok = [s for s in data["seams"] if s.get("ok")]
+    print(f"seams: {len(ok)}/{len(data['seams'])} connections planned cleanly (both proxies reach the anchor, no ledge)")
+    for w in warns:
+        print("warning " + w)
+    for e in errs:
+        print("ERROR " + e)
+    print(f"blueprint: {out}")
+    return 1 if errs else 0
+
+
+def cmd_kit_sheet(a):
+    """Render the same zone code in every style (or --styles a,b) and tile the results: shows
+    what each style's part kit builds."""
+    from PIL import Image, ImageDraw
+    out = os.path.abspath(a.out or "kit_sheet")
+    args = ["kitsheet", out, "--res", str(a.res)] + (["--styles", a.styles] if a.styles else [])
+    rep, rc = run_blender(args, timeout=3600)
+    for pid, e in rep["errors"].items():
+        print(f"ERROR {pid}: {e}")
+    items = list(rep["styles"].items())
+    if not items:
+        return 1
+    cols = min(5, len(items))
+    rows = (len(items) + cols - 1) // cols
+    R = a.res
+    sheet = Image.new("RGB", (cols * R, rows * (R + 22)), (20, 22, 26))
+    d = ImageDraw.Draw(sheet)
+    for i, (pid, info) in enumerate(items):
+        r, c = divmod(i, cols)
+        im = Image.open(info["png"]).convert("RGB").resize((R, R))
+        sheet.paste(im, (c * R, r * (R + 22) + 22))
+        d.text((c * R + 6, r * (R + 22) + 5), f"{pid}  ({info['parts']} parts)", fill=(230, 230, 230))
+    p = os.path.join(out, "kit_sheet.jpg")
+    sheet.save(p, quality=88)
+    for pid, info in items:
+        print(f"{pid:<18} {info['parts']:>4} parts  {info['kit']}")
+    print(f"sheet: {p}")
+    return 0 if not rep["errors"] else 1
 
 
 def cmd_viewer(a):
@@ -1007,11 +1409,14 @@ def _selftest_synthetic(t, work):
             out[-1200:])
     t.check("waves: table before cups/lamp_L, mirror after", out.find("building table") < out.find("building cups")
             < out.find("building lamp_R"), out[:400])
+    t.check("build reports how much of the planned proxy each zone filled", "of the planned mass filled" in out,
+            out[-600:])
     rc, out = _hm("build", d, "dust")
     t.check("finish pass builds alone (find / zone_parts / target filter)", rc == 0 and "zone dust:" in out, out[-800:])
     rc, out = _hm("assemble", d, "--export", "glb,html")
     t.check("assemble with finish + export", rc == 0 and "exported" in out, out[-800:])
     t.check("assemble reuses every cached zone", "cache: 4 zones reused" in out and "rebuilt" not in out, out[-400:])
+    t.check("assemble measures the seams (1/1 joins closed)", "seams: 1/1 joins closed" in out, out[-600:])
     glb = os.path.join(d, "out", "selftest.glb")
     if os.path.exists(glb):
         J = _glb_json(glb)
@@ -1045,6 +1450,59 @@ def _selftest_synthetic(t, work):
     rc, out = _hm("build", d, "nope")
     t.check("unknown zone names the real zones", rc != 0 and "unknown zone 'nope'" in out and "table" in out, out[-400:])
     return d
+
+
+def _selftest_blueprint(t, work, d):
+    """Blueprint checks on the synthetic spec (pure Python): clean plan, then a planted ledge."""
+    import copy
+    from hmlib import blueprint as BP
+    print("blueprint:")
+    spec = _load(d)
+    errs, warns, info, data = BP.check(spec)
+    out = os.path.join(work, "blueprint.png")
+    BP.draw(spec, data, out, px=600)
+    t.check("blueprint: clean plan has no seam warnings and draws a sheet",
+            not errs and not any(w.startswith("seam") for w in warns) and os.path.getsize(out) > 5000,
+            "; ".join(errs + warns)[:400])
+    bad = copy.deepcopy(spec)
+    for c in bad["connections"]:
+        c["kind"] = "flow"
+    for z in bad["zones"]:
+        if z["id"] == "lamp_L":       # a lamp foot wider than the table top, hanging off its edge
+            z["proxy"] = [{"capsule": {"a": [0.4, 0, 0.62], "b": [0.4, 0, 0.97], "r": 0.3}}]
+    errs, warns, _, _ = BP.check(bad)
+    t.check("blueprint: a ledge at a flow join is reported", any("juts" in w for w in warns), "; ".join(warns)[:400])
+    for z in bad["zones"]:
+        if z["id"] == "lamp_L":       # a lamp that stops short of its foot anchor
+            z["proxy"] = [{"capsule": {"a": [0.32, 0, 0.9], "b": [0.32, 0, 0.97], "r": 0.04}}]
+    errs, warns, _, _ = BP.check(bad)
+    t.check("blueprint: a proxy that stops short of its anchor is reported",
+            any("short of the anchor" in w for w in warns), "; ".join(warns)[:400])
+    vox = os.path.join(SKILL_DIR, "examples", "_selftest_vox", "tiny.vox")
+    if os.path.exists(vox):
+        rc, o = _hm("ref", vox, "--out", os.path.join(work, "ref"), "--style", "voxel")
+        t.check("ref: measures a .vox file", rc == 0 and "voxels" in o, o[-400:])
+
+
+def _selftest_shapes(t, work):
+    """Stage-4 shapes (zone code asserts its own geometry) and the style part kits."""
+    import re
+    d = os.path.join(work, "shapes")
+    shutil.copytree(os.path.join(SKILL_DIR, "examples", "_selftest_shapes"), d)
+    print("shapes and part kits:")
+    rc, out = _hm("build", d)
+    t.check("smooth lathe, glaze drips+pool, leaf, morph/twist/closed loft (asserted in zone code)",
+            rc == 0 and "zone organic:" in out and "0 failed" in out, out[-900:])
+    t.check("kit.dress/joint/vent/light/pipe/emblem build in steampunk", "zone kit:" in out, out[-600:])
+    t.check("subject 'prop' gives prop hints, not machine hints", "hatch" not in out and "piston" not in out, out[-600:])
+    ks = os.path.join(work, "kits")
+    rc, out = _hm("kit-sheet", "--out", ks, "--styles", "steampunk,real_robot,vinyl_toy", "--res", "200")
+    counts = {m.group(1): int(m.group(2)) for m in re.finditer(r"^(\w+)\s+(\d+) parts", out, re.M)}
+    t.check("kit-sheet builds 3 styles", rc == 0 and len(counts) == 3 and os.path.exists(os.path.join(ks, "kit_sheet.jpg")),
+            out[-600:])
+    t.check("styles build different parts (counts differ)", len(set(counts.values())) == 3, str(counts))
+    t.check("vinyl_toy kit is sparse, steampunk dense", counts.get("vinyl_toy", 999) * 3 < counts.get("steampunk", 0),
+            str(counts))
 
 
 def _selftest_example(t, work, name, lo, hi, update_refs):
@@ -1086,6 +1544,89 @@ def _selftest_example(t, work, name, lo, hi, update_refs):
         _selftest_web_export(t, d)
 
 
+def _posecheck_line(out):
+    """(poses, failed, seconds, blender_match_mm) from the posecheck lines of hm.py output."""
+    import re
+    m = re.search(r"poses: (\d+) checked, (\d+) failed\s+\(([\d.]+)s\)", out)
+    b = re.search(r"Blender vs check ([\d.]+) mm", out)
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2)), float(m.group(3)), float(b.group(1)) if b else None
+
+
+def _selftest_rig_glb(t, name, glb, bones, clip=False):
+    try:
+        J = _glb_json(glb)
+    except Exception as e:  # noqa: BLE001
+        t.check(f"{name}: rig glb readable", False, str(e))
+        return
+    sk = J.get("skins") or []
+    nj = len(sk[0]["joints"]) if sk else 0
+    ext = sum(1 for nd in J.get("nodes", []) if (nd.get("extras") or {}).get("hm_joint"))
+    t.check(f"{name}: glb skeleton has {nj} joints (expected {bones}), {ext} carry extras.hm_joint",
+            len(sk) == 1 and nj == bones and ext >= 1)
+    if clip:
+        an = [x.get("name") for x in J.get("animations", [])]
+        t.check(f"{name}: --rig-poses exports clip hm_pose_test", "hm_pose_test" in an, str(an))
+
+
+def _selftest_rig(t, work):
+    """Rigging on the quadruped example (skinned): tree, review, posecheck, glb skeleton, a clip,
+    a deliberately bad limit that must fail, and limits that must not invalidate the zone cache."""
+    import time
+    from hmlib import zonehash as Z
+    name = "quadruped"
+    d = os.path.join(work, name)
+    print(f"rig {name}:")
+    rc, out = _hm("init", d, "--example", name)
+    if not t.check(f"{name}: init", rc == 0, out[-300:]):
+        return
+    rc, out = _hm("validate", d)
+    t.check(f"{name}: validate (with rig block)", rc == 0, out[-400:])
+    rc, out = _hm("build", d, timeout=3600)
+    t.check(f"{name}: build all", rc == 0 and "0 failed" in out, out[-1200:])
+    t.check(f"{name}: build reviews the declared bones", "bones review:" in out and "bones: 6 mirrored" in out, out[-800:])
+    rc, out = _hm("rig", d, "--tree")
+    t.check(f"{name}: rig --tree lists 20 bones", rc == 0 and ": 20 bones" in out, out[-800:])
+    rc, out = _hm("rig", d, "--review")
+    t.check(f"{name}: rig --review has no warnings", rc == 0 and ", 0 warnings" in out, out[-800:])
+    rc, out = _hm("rig", d, "--rig-poses", timeout=3600)
+    pc = _posecheck_line(out)
+    t.check(f"{name}: rig (skinned) + posecheck: 0 failed", rc == 0 and "(skinned)" in out and pc and pc[1] == 0, out[-1200:])
+    if pc:
+        t.check(f"{name}: posecheck {pc[0]} poses in {pc[2]:.0f}s (gate 120s)", pc[2] <= 120)
+        t.check(f"{name}: Blender pose = check's kinematics ({pc[3]} mm < 0.1)", pc[3] is not None and pc[3] < 0.1)
+    _selftest_rig_glb(t, name, os.path.join(d, "out", f"{name}_rig.glb"), 20, clip=True)
+    # joint limits live outside the zone hash: widening them must not rebuild any zone
+    with open(os.path.join(d, "model.json")) as f:
+        spec = json.load(f)                       # the file as written (S.load adds derived fields)
+    spec["rig"].setdefault("joints", {})["leg_f_L:lower"] = {"min": -100, "max": 100}
+    spec["rig"]["joints"]["neck:neck"] = {"swing": 70}
+    with open(os.path.join(d, "model.json"), "w") as f:
+        json.dump(spec, f, indent=1, ensure_ascii=False)
+    st = Z.status(_load(d), os.path.abspath(d))
+    t.check(f"{name}: changing joint limits keeps every zone cached", all(v == "cached" for v in st.values()), str(st))
+    t0 = time.time()
+    rc, out = _hm("posecheck", d, "--poses", "single", timeout=3600)
+    pc = _posecheck_line(out)
+    t.check(f"{name}: posecheck fails (exit 1) on limits widened to +-100 / 70 deg",
+            rc == 1 and pc and pc[1] > 0 and "FAIL" in out, out[-800:])
+
+
+def _selftest_spider_rig(t, d):
+    """spider_bot rigid rig: 8 hips found by anchor name, posecheck 0 failed within 60 s."""
+    rc, out = _hm("rig", d, "--tree")
+    hips = sum(1 for k in range(1, 5) for s in ("L", "R") if f"@ hip{k}_{s}]" in out)
+    t.check(f"spider_bot: rig --tree finds the 8 hips by anchor name ({hips})", rc == 0 and hips == 8, out[-600:])
+    rc, out = _hm("posecheck", d, "--rig-poses", timeout=3600)
+    pc = _posecheck_line(out)
+    t.check("spider_bot: posecheck (rigid): 0 failed", rc == 0 and "(rigid)" in out and pc and pc[1] == 0, out[-1200:])
+    if pc:
+        t.check(f"spider_bot: posecheck {pc[0]} poses in {pc[2]:.0f}s (gate 60s)", pc[2] <= 60)
+        t.check(f"spider_bot: Blender pose = check's kinematics ({pc[3]} mm < 0.1)", pc[3] is not None and pc[3] < 0.1)
+    _selftest_rig_glb(t, "spider_bot", os.path.join(d, "out", "spider_bot_rig.glb"), 60, clip=True)
+
+
 def _selftest_web_export(t, d):
     """--max-faces and --bake on the tendon (bump on eggplant, shiitake, batter)."""
     import re
@@ -1118,7 +1659,8 @@ def cmd_selftest(a):
     work = tempfile.mkdtemp(prefix="hm_selftest_")
     t = _T()
     try:
-        _selftest_synthetic(t, work)
+        _selftest_blueprint(t, work, _selftest_synthetic(t, work))
+        _selftest_shapes(t, work)
         if not a.quick:
             _selftest_example(t, work, "tendon", 120, 160, a.update_refs)
             _selftest_example(t, work, "spider_bot", 1150, 1250, a.update_refs)
@@ -1126,6 +1668,8 @@ def cmd_selftest(a):
             if os.path.exists(sp):
                 rc, out = _hm("build", sp, "legs_L")
                 t.check("group zone: explains and suggests --children", rc != 0 and "group zone" in out, out[-400:])
+                _selftest_spider_rig(t, sp)
+            _selftest_rig(t, work)
     finally:
         if not a.keep:
             shutil.rmtree(work, ignore_errors=True)
@@ -1167,21 +1711,49 @@ def main():
     s = sub.add_parser("assemble"); s.add_argument("dir"); s.add_argument("--render", action="store_true")
     s.add_argument("--views", default="front,left,iso,iso_back"); s.add_argument("--res", type=int, default=640)
     s.add_argument("--export", default=""); s.add_argument("--only", default=""); s.add_argument("--preset", default="")
+    s.add_argument("--exclude", default="", help="leave out zones/finish passes or parts by name glob: relics,*.wound*")
+    s.add_argument("--tag", default="", help="suffix for the exported files of this variant (model_<tag>.glb ...)")
     s.add_argument("--no-cache", action="store_true")
     s.add_argument("--engine", default="workbench", choices=["workbench", "cycles"]); s.add_argument("--samples", type=int, default=48)
     s.add_argument("--max-faces", type=int, default=0, help="triangle budget for exported files (decimates where least visible)")
     s.add_argument("--bake", action="store_true", help="bake procedural bump/colour into textures so glb and the viewer show them")
     s.add_argument("--tex-budget", type=float, default=8.0, help="MB of baked textures at most")
+    s.add_argument("--rig", action="store_true", help="rig and pose-check the model (failures only warn)")
+    s.add_argument("--rig-mode", default="auto", choices=["auto", "rigid", "skinned"])
+    s.add_argument("--rig-poses", action="store_true", help="with --rig: export the check poses as clip hm_pose_test")
+    s = sub.add_parser("rig", help="armature + binding from the built zones, exported with a skeleton")
+    s.add_argument("dir"); s.add_argument("--mode", default="auto", choices=["auto", "rigid", "skinned"])
+    s.add_argument("--tree", action="store_true", help="bone tree as text (no Blender)")
+    s.add_argument("--review", action="store_true", help="print the bone review of the built zones (no Blender)")
+    s.add_argument("--render", action="store_true"); s.add_argument("--res", type=int, default=640)
+    s.add_argument("--export", default="", help="glb (default), fbx, blend")
+    s.add_argument("--no-posecheck", action="store_true", help="skip the pose check")
+    s.add_argument("--rig-poses", action="store_true", help="export the check poses as clip hm_pose_test")
+    s = sub.add_parser("posecheck", help="standard poses: penetration, detached parts, stretch, rest drift; exit 1 on failure")
+    s.add_argument("dir"); s.add_argument("--mode", default="auto", choices=["auto", "rigid", "skinned"])
+    s.add_argument("--only", default="", help="zones or bones (comma list): only their joints")
+    s.add_argument("--joint", default="", help="one joint (bone name, zone:bone or anchor)")
+    s.add_argument("--poses", default="", help="single,global,random:N or pose names (default: all)")
+    s.add_argument("--rig-poses", action="store_true", help="also export glb with the clip hm_pose_test")
+    s.add_argument("--limit", type=int, default=40, help="failure lines to print")
     s = sub.add_parser("selftest"); s.add_argument("--quick", action="store_true"); s.add_argument("--keep", action="store_true")
     s.add_argument("--update-refs", action="store_true"); s.add_argument("--strict", action="store_true", help="skipped checks fail")
     s = sub.add_parser("swatch"); s.add_argument("dir"); s.add_argument("--preset", default="")
     s.add_argument("--res", type=int, default=768); s.add_argument("--max-de", type=float, default=10.0)
     s.add_argument("--reuse", action="store_true", help="reuse the last Cycles render (viewer changes only)")
+    s = sub.add_parser("kit-sheet"); s.add_argument("--out", default=""); s.add_argument("--styles", default="")
+    s.add_argument("--res", type=int, default=420)
+    s = sub.add_parser("blueprint"); s.add_argument("dir"); s.add_argument("--out", default="")
+    s.add_argument("--built", action="store_true", help="overlay the geometry built so far")
+    s.add_argument("--px", type=int, default=1400)
+    s.add_argument("--rig", action="store_true", help="draw bones, joints and hinge axes")
+    s = sub.add_parser("ref"); s.add_argument("files", nargs="+"); s.add_argument("--out", default="")
+    s.add_argument("--style", default=""); s.add_argument("--res", type=int, default=320)
     s = sub.add_parser("viewer"); s.add_argument("dir"); s.add_argument("--out", default="")
     s.add_argument("--preset", default=""); s.add_argument("--no-build", action="store_true")
     a = p.parse_args()
     fn = {"doctor": cmd_doctor, "styles": cmd_styles, "materials": cmd_materials, "textures": cmd_textures, "viewer": cmd_viewer, "init": cmd_init, "validate": cmd_validate, "tree": cmd_tree, "tasks": cmd_tasks,
-          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "swatch": cmd_swatch}[a.cmd]
+          "new-zone": cmd_new_zone, "build": cmd_build, "assemble": cmd_assemble, "selftest": cmd_selftest, "rig": cmd_rig, "posecheck": cmd_posecheck, "swatch": cmd_swatch, "kit-sheet": cmd_kit_sheet, "ref": cmd_ref, "blueprint": cmd_blueprint}[a.cmd]
     sys.exit(fn(a))
 
 

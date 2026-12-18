@@ -1,0 +1,193 @@
+{
+  "name": "bus_stop",
+  "units": "m",
+  "seed": 13,
+  "part_budget": 1200,
+  "subject": "building",
+  "notes": "Z up, faces -Y. Showcase for the cel_anime style: a countryside bus stop in a summer anime-game look, 6 x 4 m.",
+  "bounds": {
+    "min": [
+      -3.1,
+      -2.1,
+      0
+    ],
+    "max": [
+      3.1,
+      2.1,
+      6.2
+    ]
+  },
+  "style": {
+    "preset": "cel_anime",
+    "palette": {
+      "asphalt": "#5b6070",
+      "line": "#f2f2ea",
+      "concrete": "#c9c6bd",
+      "grass": "#79c25b",
+      "wood": "#a8784f",
+      "tin": "#5f8fb0",
+      "red": "#d9453b",
+      "vend": "#f4f4f2",
+      "vend2": "#3c7fd6",
+      "pole": "#9a9488",
+      "screen": {
+        "color": "#bfe8ff",
+        "emit": 1.5
+      }
+    },
+    "language": "Summer anime background prop as a game asset: clean simple readable shapes, crisp outlines, flat colour blocks in two or three tones, slightly exaggerated proportions, tidy details (posters, signs, buttons) as clear graphic shapes, no grime noise."
+  },
+  "zones": [
+    {
+      "id": "ground",
+      "label": "도로와 보도",
+      "bbox": {
+        "min": [
+          -3.1,
+          -2.1,
+          0
+        ],
+        "max": [
+          3.1,
+          2.1,
+          0.25
+        ]
+      },
+      "budget": 230,
+      "brief": "road segment along X at the front (-Y half) with lane markings and a painted bus-stop box, kerb, concrete sidewalk slabs at the back, grass verge with weeds and wildflowers at the back edge, a drain grate, a manhole cover, a stone boundary marker",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0,
+              0.08
+            ],
+            "size": [
+              6.2,
+              4.2,
+              0.16
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "shelter",
+      "label": "정류장 대합실",
+      "bbox": {
+        "min": [
+          -2.6,
+          -0.2,
+          0.1
+        ],
+        "max": [
+          0.6,
+          2.0,
+          2.8
+        ]
+      },
+      "budget": 350,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "small wooden bus shelter with a corrugated tin roof sloping back, open front, wooden bench inside, timetable board and posters on the back wall, a round bus-stop sign on a post in front with a timetable plate, a potted plant, a cushion on the bench",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              -1.0,
+              0.9,
+              1.4
+            ],
+            "size": [
+              3.1,
+              2.1,
+              2.6
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "vending",
+      "label": "자판기",
+      "bbox": {
+        "min": [
+          0.8,
+          0.2,
+          0.1
+        ],
+        "max": [
+          2.9,
+          1.6,
+          2.1
+        ]
+      },
+      "budget": 350,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "two drink vending machines side by side (one white, one blue) with display windows full of can and bottle rows, buttons, coin slot, pickup bay, a recycling bin pair next to them, a bicycle leaning on the side with basket",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              1.85,
+              0.9,
+              1.07
+            ],
+            "size": [
+              2.0,
+              1.3,
+              1.9
+            ]
+          }
+        }
+      ],
+      "overlaps": [
+        "pole"
+      ]
+    },
+    {
+      "id": "pole",
+      "label": "전봇대",
+      "bbox": {
+        "min": [
+          2.4,
+          1.3,
+          0.1
+        ],
+        "max": [
+          3.1,
+          2.1,
+          6.2
+        ]
+      },
+      "budget": 270,
+      "rests_on": [
+        "ground"
+      ],
+      "brief": "concrete utility pole at the back-left corner with step bolts, crossarms, insulators, a pole transformer drum, short wire runs leaving the frame, a street lamp arm, a round convex traffic mirror, an address plate and a small sign",
+      "proxy": [
+        {
+          "capsule": {
+            "a": [
+              2.75,
+              1.7,
+              0.2
+            ],
+            "b": [
+              2.75,
+              1.7,
+              6.0
+            ],
+            "r": 0.18,
+            "r2": 0.13
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

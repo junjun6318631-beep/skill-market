@@ -1,0 +1,185 @@
+{
+  "name": "forge",
+  "units": "m",
+  "seed": 11,
+  "part_budget": 1200,
+  "subject": "building",
+  "notes": "Z up, faces -Y, +X = left (_L). Showcase for the hand_painted style: a fantasy village blacksmith's forge, game-ready MMO prop, 5 x 4.5 m footprint.",
+  "bounds": {
+    "min": [
+      -2.7,
+      -2.6,
+      0
+    ],
+    "max": [
+      2.7,
+      2.2,
+      5.2
+    ]
+  },
+  "style": {
+    "preset": "hand_painted",
+    "palette": {
+      "stone": "#9a8f86",
+      "wood": "#8a5a36",
+      "darkwood": "#5a3824",
+      "roof": "#3f6fa3",
+      "metal": "#7d8590",
+      "ember": {
+        "color": "#ff7a22",
+        "emit": 4.0
+      },
+      "cloth": "#b5452f",
+      "gold": "#e0b04a"
+    },
+    "language": "Stylized MMO village building: chunky oversized proportions, slightly leaning and bowed walls, thick rounded bevels, big irregular cobblestones, timber frame with chunky beams, oversized blue shingles in uneven rows, warm saturated colours, hand-painted highlights on edges, no thin parts."
+  },
+  "zones": [
+    {
+      "id": "base",
+      "label": "돌 기단",
+      "bbox": {
+        "min": [
+          -2.6,
+          -2.5,
+          0
+        ],
+        "max": [
+          2.6,
+          2.1,
+          0.5
+        ]
+      },
+      "budget": 220,
+      "brief": "irregular cobblestone foundation platform with rounded big stones around the rim, stone steps at the front (-Y) centre, flagstone floor top at z 0.45, a few loose stones and grass tufts at the base",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              -0.2,
+              0.22
+            ],
+            "size": [
+              5.0,
+              4.5,
+              0.45
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "house",
+      "label": "작업장 건물",
+      "bbox": {
+        "min": [
+          -2.3,
+          -1.0,
+          0.4
+        ],
+        "max": [
+          2.3,
+          2.0,
+          3.3
+        ]
+      },
+      "budget": 330,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "timber-frame workshop walls on the back half: plaster panels between chunky dark beams, cross braces, a big arched wooden double door at front centre with iron hinges and ring handle, two small shuttered windows, a stone forge chimney stack on the left (+X) side wall rising to z 3.3, wall lantern by the door",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.5,
+              1.85
+            ],
+            "size": [
+              4.4,
+              2.8,
+              2.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "roof",
+      "label": "지붕",
+      "bbox": {
+        "min": [
+          -2.7,
+          -1.6,
+          2.3
+        ],
+        "max": [
+          2.7,
+          2.2,
+          5.2
+        ]
+      },
+      "budget": 300,
+      "rests_on": [
+        "house"
+      ],
+      "brief": "steep gabled roof (ridge along X) with oversized blue shingles in uneven rows that sag in the middle, thick wooden ridge beam and bargeboards, stone chimney top with a cap and smoke-blackened rim continuing the house chimney (x ~1.7), a hanging sign with an anvil emblem on an iron bracket over the door, small dormer",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              0.3,
+              4.0
+            ],
+            "size": [
+              5.3,
+              3.6,
+              1.9
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "yard",
+      "label": "작업 마당",
+      "bbox": {
+        "min": [
+          -2.5,
+          -2.5,
+          0.4
+        ],
+        "max": [
+          2.5,
+          -0.9,
+          2.6
+        ]
+      },
+      "budget": 350,
+      "rests_on": [
+        "base"
+      ],
+      "brief": "open work area in front: an anvil on a stump, a glowing stone hearth with embers and leather bellows, a quench barrel with water, a weapon rack with swords and axes, a grindstone wheel, stacked crates and barrels, a coal pile, tongs and hammers, a cloth awning on two posts over the hearth",
+      "proxy": [
+        {
+          "box": {
+            "c": [
+              0,
+              -1.7,
+              1.2
+            ],
+            "size": [
+              4.8,
+              1.5,
+              1.6
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "connections": []
+}

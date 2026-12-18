@@ -1,0 +1,68 @@
+{
+ "name": "lay_demo",
+ "units": "m",
+ "part_budget": 200,
+ "bounds": {
+  "min": [
+   -0.2,
+   -1.0,
+   0.0
+  ],
+  "max": [
+   4.6,
+   1.0,
+   1.6
+  ]
+ },
+ "style": {
+  "preset": "hardsurface_real",
+  "palette": {
+   "skin": {
+    "color": "#6a2420",
+    "rough": 0.6
+   },
+   "vein": {
+    "color": "#45100c",
+    "rough": 0.5
+   },
+   "old": {
+    "color": "#d6c33a",
+    "rough": 0.5
+   },
+   "plate": {
+    "color": "#8a8f96",
+    "metal": 1.0,
+    "rough": 0.35
+   },
+   "gold": {
+    "color": "#c49a3a",
+    "metal": 1.0,
+    "rough": 0.3
+   },
+   "wart": {
+    "color": "#4a3a30",
+    "rough": 0.8
+   }
+  }
+ },
+ "zones": [
+  {
+   "id": "demo",
+   "bbox": {
+    "min": [
+     -0.2,
+     -1.0,
+     0.0
+    ],
+    "max": [
+     4.6,
+     1.0,
+     1.6
+    ]
+   },
+   "budget": 200,
+   "brief": "liquid shapes by viscosity"
+  }
+ ],
+ "connections": []
+}

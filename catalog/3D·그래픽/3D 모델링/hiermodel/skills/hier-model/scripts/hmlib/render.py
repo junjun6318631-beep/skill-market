@@ -116,6 +116,7 @@ def setup_cycles(res=512, samples=48, lo=None, hi=None, look=None):
     """Physically based check render: Cycles, three area lights, soft sky, a floor that takes
     shadows. Shows what Workbench cannot: refraction, absorption, coat, sheen, subsurface."""
     look = look or {}
+    mood = look.get("cycles") or {}      # per-style lighting mood: world, strength, light_scale, key
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     cy = sc.cycles
@@ -145,16 +146,16 @@ def setup_cycles(res=512, samples=48, lo=None, hi=None, look=None):
         w.use_nodes = True
     bg = w.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs["Color"].default_value = list(_color(look.get("world"), (0.30, 0.32, 0.36))) + [1.0]
-        bg.inputs["Strength"].default_value = 0.35
+        bg.inputs["Color"].default_value = list(_color(mood.get("world") or look.get("world"), (0.30, 0.32, 0.36))) + [1.0]
+        bg.inputs["Strength"].default_value = mood.get("strength", 0.35)
     if lo is not None:
         center, size = (lo + hi) / 2, max((hi - lo).length, 0.1)
         for nm, off, energy, col, sz in (
-                ("hm_key", Vector((-1.2, -1.6, 1.8)), 600, (1.0, 0.96, 0.9), 0.6),
+                ("hm_key", Vector((-1.2, -1.6, 1.8)), 600, tuple(_color(mood["key"], (1, 1, 1))) if mood.get("key") else (1.0, 0.96, 0.9), 0.6),
                 ("hm_fill", Vector((1.8, -0.8, 0.6)), 120, (0.85, 0.9, 1.0), 1.0),
                 ("hm_rim", Vector((0.6, 1.8, 1.4)), 650, (0.9, 0.95, 1.0), 0.5)):
             ld = bpy.data.lights.get(nm) or bpy.data.lights.new(nm, "AREA")
-            ld.energy = energy * size * size / 4
+            ld.energy = energy * size * size / 4 * mood.get("light_scale", 1.0)
             ld.color = col
             ld.size = sz * size
             ob = bpy.data.objects.get(nm) or bpy.data.objects.new(nm, ld)
@@ -171,7 +172,7 @@ def setup_cycles(res=512, samples=48, lo=None, hi=None, look=None):
             bm.to_mesh(me)
             bm.free()
             fm = bpy.data.materials.new("hm_floor_mat")
-            fl_col = [0.5 * c for c in _color(look.get("world"), (0.30, 0.32, 0.36))]
+            fl_col = [0.5 * c for c in _color(mood.get("world") or look.get("world"), (0.30, 0.32, 0.36))]
             fm.diffuse_color = fl_col + [1]
             if hasattr(fm, "use_nodes"):
                 fm.use_nodes = True
@@ -207,7 +208,8 @@ def render_sheet(objs, out_png, views=("front", "left", "iso"), res=512, cols=No
         sc.collection.objects.link(cam)
     sc.camera = cam
     corners = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
-    tmpdir = os.path.join(os.path.dirname(out_png) or ".", ".tiles")
+    # one tile folder per output image: zones built in parallel must not overwrite each other's tiles
+    tmpdir = os.path.join(os.path.dirname(out_png) or ".", ".tiles_" + os.path.splitext(os.path.basename(out_png))[0])
     os.makedirs(tmpdir, exist_ok=True)
     tiles = []
     for v in views:

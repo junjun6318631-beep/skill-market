@@ -6,12 +6,15 @@
     "Blender",
     "모델링",
     "서브에이전트",
-    "스타일 프리셋"
+    "스타일 프리셋",
+    "리깅"
   ],
   "prompt": "Blender로 로우폴리 스타일의 거미 로봇을 부품 1000개 이상으로 정교하게 만들어 줘",
   "originals": [
+    "originals/issue-3/hiermodel-all-v0.15.0.zip",
     "originals/issue-2/hiermodel-all-v0.7.0.zip"
   ],
   "added": "2026-12-15",
-  "owner": "junjun6318631-beep"
+  "owner": "junjun6318631-beep",
+  "updated": "2026-12-18"
 }

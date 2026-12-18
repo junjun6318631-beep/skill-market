@@ -1,7 +1,7 @@
 {
   "name": "hiermodel",
-  "version": "0.7.0",
-  "description": "Hierarchical multi-agent hard-surface 3D modelling in Blender: split a model into zones, build each zone with its own subagent (1000-2000 parts total), assemble, render and export. 20 style presets (palette, part shapes, detail targets) and an offline HTML viewer with live style preview.",
+  "version": "0.15.0",
+  "description": "Hierarchical multi-agent 3D modelling in Blender: split a model into zones, build each zone with its own subagent (machines, creatures, food, buildings; up to thousands of parts), assemble, render and export. 21 style presets, physical materials and textures, an offline HTML viewer with live style preview, and rigging: a skeleton with rigid or skinned binding, a pose check and glTF export with joint limits for game engines.",
   "author": {
     "name": "junjun6318631-beep"
   },
@@ -14,6 +14,10 @@
     "style",
     "low-poly",
     "voxel",
-    "toon"
+    "toon",
+    "rigging",
+    "skeleton",
+    "gltf",
+    "godot"
   ]
 }

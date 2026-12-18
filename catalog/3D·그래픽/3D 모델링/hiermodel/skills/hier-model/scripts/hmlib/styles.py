@@ -1,4 +1,4 @@
-"""Style presets: 20 well-known 3D looks as data.
+"""Style presets: 21 well-known 3D looks as data.
 
 Pure Python (no bpy). Used by spec.load() (palette / bevel / shape / tiers), by the
 runner (build report targets, preview look), by hm.py (`styles`, `viewer`) and by the
@@ -287,6 +287,40 @@ STYLES = {
                          "판은 두껍고 덩어리감 있게"],
                "color": ["따뜻한 고채도, 위는 밝고 아래로 어두워지는 그라데이션", "순수 검정 금지(짙은 갈색)"],
                "avoid": ["얇고 날카로운 판", "사실적 반사·노이즈"]},
+    },
+    "dark_fantasy": {
+        "name_en": "Dark fantasy (realistic, grim)",
+        "name_ko": "다크 판타지 (어두운 사실풍)",
+        "palette": {
+            "primary": _p("#4a4844", 0.0, 0.85, bump={"kind": "voronoi", "scale": 0.06, "strength": 0.35}),
+            "secondary": _p("#6b5d4b", 0.0, 0.8, bump={"kind": "noise", "scale": 0.03, "strength": 0.3}),
+            "dark": _p("#1c1a18", 0.0, 0.85), "metal": _p("#55565a", 1.0, 0.45, material="gunmetal",
+                                                           bump={"kind": "noise", "scale": 0.01, "strength": 0.25}),
+            "accent": _p("#7a1f1a", 0.0, 0.6), "rubber": _p("#2a2320", 0.0, 0.9),
+            "glass": _glass("#3a2a18"), "glow": _p("#ff9a3c", 0.0, 0.4, 12.0),
+            "bone": _p("#b9ab8e", 0.0, 0.7), "gold": _p("#8a6d36", 1.0, 0.4),
+        },
+        "bevel": 0.005, "bevel_ratio": 0.08, "bevel_segments": 2, "detail_density": 1.2,
+        "shape": {"flat": False, "max_verts": 0, "voxel": 0},
+        "tiers": {"L": [4, 14], "M": [25, 45], "S": [45, 70]}, "fastener_max_pct": 10, "bare_check": True,
+        "language": ("Grim realistic dark fantasy (soulslike): weathered stone and blackened iron at real-world "
+                     "scale, Gothic vocabulary (pointed arches, ribbed vaults, buttresses, tracery, pinnacles, "
+                     "statues), layered plate armour with articulated lames, fluting and rivets, cloth and chains "
+                     "hanging under gravity; everything worn, chipped, broken and repaired; desaturated stone, "
+                     "rust and bone with one warm light source (candles, embers) and a little deep red; tall "
+                     "vertical silhouettes, no cute proportions."),
+        "render": {"world": "#5c5954", "light": "STUDIO", "outline": False, "cavity": True, "specular": True,
+                   "cycles": {"world": "#262a36", "strength": 0.2, "light_scale": 0.55, "key": "#b4c2de"}},
+        "viewer": {"mode": "standard", "outline": 0, "bg": "#121110",
+                   "lights": _lights(key="#ffd6a8", key_i=1.3, rim="#8fa3c0", rim_i=0.7, sky="#8a8f99",
+                                     ground="#141210", hemi_i=0.55),
+                   "hide": ["nurnie"]},
+        "ko": {"summary": "소울라이크·디아블로풍: 풍화된 돌과 검게 그을린 쇠, 고딕 건축",
+               "shape": ["실제 크기 비율, 높고 수직적인 실루엣(뾰족 아치·버트레스·첨탑)",
+                         "판금 갑옷은 겹친 판(lame)·홈(fluting)·리벳, 천과 사슬은 중력대로 늘어짐",
+                         "모든 것이 닳고 깨지고 덧댄 흔적"],
+               "color": ["채도 낮은 돌·녹·뼈색 + 짙은 핏빛 포인트", "광원은 촛불·불씨 같은 따뜻한 빛 하나"],
+               "avoid": ["귀여운 비율·두꺼운 베벨", "깨끗하고 새것 같은 표면", "밝은 원색"]},
     },
     "animated_film": {
         "name_en": "Animated feature film",

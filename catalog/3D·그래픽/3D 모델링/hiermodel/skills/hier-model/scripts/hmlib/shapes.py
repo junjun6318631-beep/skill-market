@@ -235,8 +235,12 @@ def torus(R, r, verts=24, minor=8):
     return bm
 
 
-def prism(profile, depth):
-    """Extrude a 2D polygon (list of (x,y), any winding, may be concave) along Z."""
+def prism(profile, depth, smooth=0):
+    """Extrude a 2D polygon (list of (x,y), any winding, may be concave) along Z.
+    smooth=k rounds the outline (Catmull-Rom, k points per edge) and shades the sides smooth:
+    pebbles, pumpkin slices, cushions, organic cut shapes."""
+    if smooth and smooth > 1:
+        profile = catmull(profile, int(smooth), True)
     bm = bmesh.new()
     h = depth / 2
     bot = [bm.verts.new((x, y, -h)) for x, y in profile]
@@ -248,6 +252,8 @@ def prism(profile, depth):
         j = (i + 1) % n
         bm.faces.new((bot[i], bot[j], top[j], top[i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if smooth and smooth > 1:
+        _smooth_sides(bm)
     return bm
 
 
@@ -267,9 +273,12 @@ def _rotate_prism_x(profile_yz, length_x):
     return bm
 
 
-def lathe(profile_rz, verts=24):
+def lathe(profile_rz, verts=24, smooth=0):
     """Revolve a (r, z) polyline around Z. Endpoints with r=0 close the shape.
-    Good for drill bits, nozzles, gun barrels with steps, knobs."""
+    Good for drill bits, nozzles, gun barrels with steps, knobs. smooth=k rounds the profile
+    (Catmull-Rom, k points per segment) and keeps every edge soft: vases, gourds, mushroom caps."""
+    if smooth and smooth > 1:
+        profile_rz = [(max(0.0, r), z) for r, z in catmull(profile_rz, int(smooth), False)]
     bm = bmesh.new()
     n = max(3, int(verts))
     rings = []
@@ -297,44 +306,208 @@ def lathe(profile_rz, verts=24):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     _all_smooth(bm)
     # sharpen steps: edges whose faces differ a lot in angle
-    for e in bm.edges:
+    for e in ([] if smooth and smooth > 1 else bm.edges):
         fs = e.link_faces
         if len(fs) == 2 and fs[0].normal.angle(fs[1].normal, 0) > math.radians(35):
             e.smooth = False
     return bm
 
 
-def loft(path, profile, scales, up=(0.0, 0.0, 1.0), cap=True):
-    """Sweep a closed 2D profile [(x, y), ...] along a 3D path [(x, y, z), ...] (world coords).
-    scales: one (sx, sy) per path point (or a number) - widths along the path. The profile's x runs
-    sideways, y towards `up` (kept as upright as the path allows). Eggplants, fish, leaves, horns,
-    blades, tapered limbs, handles, bananas."""
-    from mathutils import Vector
+def catmull(points, per_seg=4, closed=False):
+    """Catmull-Rom resample of a polyline of tuples (any dimension): `per_seg` points per segment,
+    passing through every input point. Smooths paths and profiles."""
+    P = [tuple(float(c) for c in p) for p in points]
+    n = len(P)
+    if n < 3 or per_seg <= 1:
+        return P
+    out = []
+    segs = n if closed else n - 1
+    for i in range(segs):
+        p0 = P[(i - 1) % n] if closed else P[max(i - 1, 0)]
+        p1, p2 = P[i], P[(i + 1) % n]
+        p3 = P[(i + 2) % n] if closed else P[min(i + 2, n - 1)]
+        for k in range(per_seg):
+            t = k / per_seg
+            t2, t3 = t * t, t * t * t
+            out.append(tuple(0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2
+                                    + (-a + 3 * b - 3 * c + d) * t3) for a, b, c, d in zip(p0, p1, p2, p3)))
+    if not closed:
+        out.append(P[-1])
+    return out
+
+
+def _lerp_list(vals, m, closed=False):
+    """Resample per-point values (numbers, tuples or profiles) to m points by linear interpolation."""
+    n = len(vals)
+    if n == m:
+        return list(vals)
+
+    def mix(a, b, t):
+        if isinstance(a, (int, float)):
+            return a + (b - a) * t
+        return type(a)(mix(x, y, t) for x, y in zip(a, b)) if not isinstance(a, list) else [mix(x, y, t) for x, y in zip(a, b)]
+    out = []
+    span = n if closed else n - 1
+    for k in range(m):
+        f = k / (m if closed else max(m - 1, 1)) * span
+        i = min(int(f), span - 1 if not closed else n - 1)
+        t = f - i
+        out.append(mix(vals[i], vals[(i + 1) % n], t))
+    return out
+
+
+def loft(path, profile, scales, up=(0.0, 0.0, 1.0), cap=True, twist=0.0, closed=False, samples=1,
+         smooth_profile=0):
+    """Sweep a closed 2D profile along a 3D path [(x, y, z), ...] (world coords).
+
+    profile   [(x, y), ...] for the whole path, or one profile per path point (same vertex count
+              each): the section morphs along the path (round neck -> flat blade, square -> star).
+    scales    one (sx, sy) or number per path point (or a single number): widths along the path.
+    twist     degrees: a number spreads that much rotation from start to end, a list gives the
+              angle per path point (twisted horns, drill flutes, ribbons, screws).
+    closed    the path is a loop (ring, torus-like rims, tyres, bangles): no caps, ends joined.
+    samples   Catmull-Rom points per path segment (1 = use the path as given; 4-6 = smooth curve).
+    smooth_profile  Catmull-Rom points per profile edge (rounds a coarse profile).
+    The profile's x runs sideways, y towards `up` (kept as upright as the path allows). Writes a UV
+    layer (u around the section, v along the path) so the part can be textured or baked.
+    Eggplants, fish, leaves, horns, blades, tapered limbs, handles, bananas, tentacles."""
+    from mathutils import Vector, Matrix
+    P = [tuple(p) for p in path]
+    n0 = len(P)
+    per_point = isinstance(profile[0][0], (list, tuple))
+    profs = [list(map(tuple, pr)) for pr in profile] if per_point else None
+    if isinstance(scales, (list, tuple)) and len(scales) == n0:
+        sc = [(s, s) if isinstance(s, (int, float)) else tuple(s) for s in scales]
+    else:
+        s0 = scales if isinstance(scales, (int, float)) else scales
+        sc = [(s0, s0) if isinstance(s0, (int, float)) else tuple(s0)] * n0
+    if isinstance(twist, (list, tuple)):
+        tw = [float(t) for t in twist]
+    else:
+        tw = [float(twist) * i / max(n0 - 1, 1) for i in range(n0)] if not closed else \
+             [float(twist) * i / n0 for i in range(n0)]
+    if samples and samples > 1 and n0 >= 3:
+        P = catmull(P, samples, closed)
+        m = len(P)
+        sc = _lerp_list(sc, m, closed)
+        tw = _lerp_list(tw, m, closed)
+        if profs:
+            profs = _lerp_list(profs, m, closed)
+    if smooth_profile and smooth_profile > 1:
+        if profs:
+            profs = [catmull(pr, smooth_profile, True) for pr in profs]
+        else:
+            profile = catmull([tuple(p) for p in profile], smooth_profile, True)
     bm = bmesh.new()
-    P = [Vector(p) for p in path]
+    PV = [Vector(p) for p in P]
+    N = len(PV)
     upv = Vector(up).normalized()
     rings = []
     prev_side = None
-    for i, p in enumerate(P):
-        t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
+    for i, p in enumerate(PV):
+        if closed:
+            t = (PV[(i + 1) % N] - PV[(i - 1) % N]).normalized()
+        else:
+            t = (PV[min(i + 1, N - 1)] - PV[max(i - 1, 0)]).normalized()
         side = t.cross(upv)
         if side.length < 1e-6:
             side = prev_side or Vector((1, 0, 0))
         side.normalize()
         prev_side = side
         nrm = side.cross(t).normalized()
-        sc = scales[i] if isinstance(scales, (list, tuple)) else scales
-        sx, sy = (sc, sc) if not isinstance(sc, (list, tuple)) else sc
-        rings.append([bm.verts.new(p + side * (x * sx) + nrm * (y * sy)) for x, y in profile])
-    n = len(profile)
-    for a, b in zip(rings, rings[1:]):
+        if tw[i]:
+            R = Matrix.Rotation(math.radians(tw[i]), 3, t)
+            side, nrm = R @ side, R @ nrm
+        sx, sy = sc[i]
+        pr = profs[i] if profs else profile
+        rings.append([bm.verts.new(p + side * (x * sx) + nrm * (y * sy)) for x, y in pr])
+    n = len(rings[0])
+    pairs = list(zip(rings, rings[1:]))
+    if closed:
+        pairs.append((rings[-1], rings[0]))
+    faces = []
+    for a, b in pairs:
         for i in range(n):
             j = (i + 1) % n
-            bm.faces.new((a[i], a[j], b[j], b[i]))
-    if cap:
+            faces.append(bm.faces.new((a[i], a[j], b[j], b[i])))
+    if cap and not closed:
         bm.faces.new(rings[0])
         bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         f.smooth = True
+    # UVs: u around the section, v along the path length
+    lens = [0.0]
+    for a, b in zip(PV, PV[1:] + ([PV[0]] if closed else [])):
+        lens.append(lens[-1] + (b - a).length)
+    total = max(lens[-1], 1e-9)
+    uv = bm.loops.layers.uv.new("UVMap")
+    ring_of = {}
+    for ri, ring in enumerate(rings):
+        for vi, v in enumerate(ring):
+            ring_of[v] = (ri, vi)
+    for k, f in enumerate(faces):
+        ri, i = divmod(k, n)
+        for loop in f.loops:
+            r2, vi = ring_of[loop.vert]
+            rr = ri if r2 == ri else ri + 1
+            uu = i if vi == i else i + 1
+            loop[uv].uv = (uu / n, lens[rr] / total)
+    return bm
+
+
+def sheet(points, thickness=0.03, keep=None):
+    """A continuous thin surface from a grid of world points points[i][j] (i along s, j along t),
+    solidified to `thickness`. keep[i][j] (one per cell, ns x nt) removes cells for holes/tears;
+    the open rims of removed cells get side walls. Smooth shaded, UVs (i/ns, j/nt)."""
+    from mathutils import Vector
+    ns, nt = len(points) - 1, len(points[0]) - 1
+    P = [[Vector(points[i][j]) for j in range(nt + 1)] for i in range(ns + 1)]
+    if keep is None:
+        keep = [[True] * nt for _ in range(ns)]
+
+    def nrm(i, j):
+        a = P[min(i + 1, ns)][j] - P[max(i - 1, 0)][j]
+        b = P[i][min(j + 1, nt)] - P[i][max(j - 1, 0)]
+        n = a.cross(b)
+        return n.normalized() if n.length > 1e-12 else Vector((0, 0, 1))
+
+    used = set()
+    for i in range(ns):
+        for j in range(nt):
+            if keep[i][j]:
+                used.update({(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)})
+    bm = bmesh.new()
+    top, bot = {}, {}
+    h = thickness * 0.5
+    for (i, j) in used:
+        n = nrm(i, j)
+        top[i, j] = bm.verts.new(P[i][j] + n * h)
+        bot[i, j] = bm.verts.new(P[i][j] - n * h)
+    uv = bm.loops.layers.uv.new("UVMap")
+
+    def face(vs, ij):
+        try:
+            f = bm.faces.new(vs)
+        except ValueError:
+            return
+        f.smooth = True
+        for lp, (a, b) in zip(f.loops, ij):
+            lp[uv].uv = (a / ns, b / nt)
+
+    for i in range(ns):
+        for j in range(nt):
+            if not keep[i][j]:
+                continue
+            c = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+            face([top[k] for k in c], c)
+            face([bot[k] for k in c[::-1]], c[::-1])
+            # side walls on edges whose neighbour cell is missing
+            for (a, b), (di, dj) in zip(((c[0], c[1]), (c[1], c[2]), (c[2], c[3]), (c[3], c[0])),
+                                        ((0, -1), (1, 0), (0, 1), (-1, 0))):
+                ni, nj = i + di, j + dj
+                if 0 <= ni < ns and 0 <= nj < nt and keep[ni][nj]:
+                    continue
+                face([top[b], top[a], bot[a], bot[b]], [b, a, a, b])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
